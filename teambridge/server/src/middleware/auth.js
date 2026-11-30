@@ -41,7 +41,7 @@ function readToken(req) {
   return null;
 }
 
-/** Populates req.auth. Rejects requests whose tenant is suspended/cancelled. */
+/** Populates req.auth. */
 export async function authenticate(req, _res, next) {
   const tok = readToken(req);
   if (!tok) return next(unauthorized());
@@ -79,19 +79,10 @@ export async function authenticate(req, _res, next) {
     if (!tenant) return next(unauthorized('Tenant not found'));
     req.tenant = tenant;
 
-    const sub = await get(
-      `SELECT s.*, p.code AS plan_code, p.name AS plan_name, p.features, p.limits, p.band_max_users
-         FROM subscriptions s JOIN plans p ON p.id = s.plan_id
-        WHERE s.tenant_id = ? ORDER BY s.created_at DESC LIMIT 1`,
-      [user.tenant_id],
-    );
-    req.subscription = sub || null;
-
-    // S5: suspended tenants are read-only.
-    const readOnly = sub && ['suspended', 'cancelled'].includes(sub.status);
-    if (readOnly && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
-      return next(new ApiError(402, 'subscription_read_only',
-        `Subscription is ${sub.status}. The workspace is read-only until billing is restored.`));
+    // A workspace the platform has suspended or closed is read-only.
+    if (['suspended', 'cancelled'].includes(tenant.status) && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+      return next(new ApiError(423, 'workspace_read_only',
+        `This workspace is ${tenant.status}. It is read-only until the platform team reopens it.`));
     }
   }
 
@@ -104,21 +95,6 @@ export function requireSuperAdmin(req, _res, next) {
   next();
 }
 
-/** S2: gate a route behind a plan feature flag. */
-export function requireFeature(flag) {
-  return async (req, _res, next) => {
-    const features = req.subscription ? JSON.parse(req.subscription.features || '{}') : {};
-    const override = await get('SELECT enabled FROM tenant_feature_flags WHERE tenant_id = ? AND flag_key = ?', [
-      req.auth.tenantId, flag,
-    ]);
-    const enabled = override ? !!override.enabled : !!features[flag];
-    if (!enabled) {
-      return next(new ApiError(402, 'feature_not_in_plan',
-        `"${flag}" is not available on the ${req.subscription?.plan_name || 'current'} plan`));
-    }
-    next();
-  };
-}
 
 /**
  * Row visibility helper. Returns a SQL fragment + params restricting rows to

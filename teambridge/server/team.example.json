@@ -3,8 +3,7 @@
     "name": "Your Company Name",
     "city": "Coimbatore",
     "timezone": "Asia/Kolkata",
-    "currency": "INR",
-    "plan": "scale"
+    "currency": "INR"
   },
   "owner": {
     "name": "Owner Name",

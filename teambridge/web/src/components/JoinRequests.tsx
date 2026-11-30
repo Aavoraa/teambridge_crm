@@ -113,7 +113,7 @@ function PendingRow({ r }: { r: any }) {
     qc.invalidateQueries({ queryKey: ['directory'] });
   };
   const approve = useMutation({
-    mutationFn: (allowAddon?: boolean) => api.post(`/team-join/requests/${r.id}/approve${allowAddon ? '?allow_addon=true' : ''}`, {
+    mutationFn: () => api.post(`/team-join/requests/${r.id}/approve`, {
       role, manager_id: managerId || null,
     }),
     onSuccess: (res: any) => {
@@ -129,9 +129,6 @@ function PendingRow({ r }: { r: any }) {
     onSuccess: () => { toast.success(`Request from ${r.name} rejected.`); setRejectOpen(false); done(); },
     onError: (e: any) => toast.error(e.message),
   });
-  const overBand = approve.error && (approve.error as any).message?.includes('covers up to');
-  // A paid seat beyond the plan is the owner's decision; HR sees why it stopped.
-  const ownerDecides = !!overBand && user?.role !== 'owner';
 
   return (
     <div className="flex flex-wrap items-end gap-x-4 gap-y-3 px-5 py-4">
@@ -159,14 +156,9 @@ function PendingRow({ r }: { r: any }) {
           </Select>
         </label>
         <Button icon={<X size={14} />} onClick={() => setRejectOpen(true)}>Reject</Button>
-        {ownerDecides ? (
-          <span className="max-w-[220px] text-[12.5px] text-[var(--warning)]">The plan is full. The owner needs to approve this one as an extra seat.</span>
-        ) : (
-          <Button variant={overBand ? 'accent' : 'primary'} icon={<Check size={14} />} loading={approve.isPending}
-            onClick={() => approve.mutate(!!overBand)}>
-            {overBand ? 'Approve as extra seat' : 'Approve'}
-          </Button>
-        )}
+        <Button variant="primary" icon={<Check size={14} />} loading={approve.isPending} onClick={() => approve.mutate()}>
+          Approve
+        </Button>
       </div>
       <ConfirmDialog open={rejectOpen} onClose={() => setRejectOpen(false)} onConfirm={() => reject.mutate()}
         title={`Reject ${r.name}?`} danger confirmLabel="Reject request" loading={reject.isPending}

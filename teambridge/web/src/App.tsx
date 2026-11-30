@@ -32,6 +32,7 @@ const InvoiceDetail = lazy(() => import('./pages/InvoiceDetail'));
 const Finance = lazy(() => import('./pages/Finance'));
 const Reimbursements = lazy(() => import('./pages/Reimbursements'));
 const HR = lazy(() => import('./pages/HR'));
+const Payroll = lazy(() => import('./pages/Payroll'));
 const Team = lazy(() => import('./pages/Team'));
 const OfficeCalendar = lazy(() => import('./pages/OfficeCalendar'));
 const SOP = lazy(() => import('./pages/SOP'));
@@ -39,7 +40,6 @@ const SOPDetail = lazy(() => import('./pages/SOPDetail'));
 const Reports = lazy(() => import('./pages/Reports'));
 const ReportDetail = lazy(() => import('./pages/ReportDetail'));
 const Settings = lazy(() => import('./pages/Settings'));
-const Billing = lazy(() => import('./pages/Billing'));
 const Admin = lazy(() => import('./pages/Admin'));
 const Notifications = lazy(() => import('./pages/Notifications'));
 const Profile = lazy(() => import('./pages/Profile'));
@@ -125,6 +125,8 @@ export default function App() {
         <Route path="finance/reimbursements" element={<NeedAccess module="reimbursements"><Suspense fallback={<FullPageSpinner />}><Reimbursements /></Suspense></NeedAccess>} />
         <Route path="finance/reimbursements/:view" element={<NeedAccess module="reimbursements"><Suspense fallback={<FullPageSpinner />}><Reimbursements /></Suspense></NeedAccess>} />
         <Route path="hr" element={<NeedAccess module="hr_attendance"><Suspense fallback={<FullPageSpinner />}><HR /></Suspense></NeedAccess>} />
+        {/* Everyone sees their own payslips; pay runs and salaries need the payroll module (checked on the page and the API). */}
+        <Route path="payroll" element={<Suspense fallback={<FullPageSpinner />}><Payroll /></Suspense>} />
         <Route path="team" element={<NeedAccess module="employees"><Suspense fallback={<FullPageSpinner />}><Team /></Suspense></NeedAccess>} />
         <Route path="calendar" element={<Suspense fallback={<FullPageSpinner />}><OfficeCalendar /></Suspense>} />
         <Route path="sop" element={<NeedAccess module="sop"><Suspense fallback={<FullPageSpinner />}><SOP /></Suspense></NeedAccess>} />
@@ -133,7 +135,6 @@ export default function App() {
         <Route path="reports/:id" element={<NeedAccess module="reports"><Suspense fallback={<FullPageSpinner />}><ReportDetail /></Suspense></NeedAccess>} />
         <Route path="notifications" element={<Suspense fallback={<FullPageSpinner />}><Notifications /></Suspense>} />
         <Route path="settings" element={<NeedAccess module="settings"><Suspense fallback={<FullPageSpinner />}><Settings /></Suspense></NeedAccess>} />
-        <Route path="billing" element={<NeedAccess module="billing"><Suspense fallback={<FullPageSpinner />}><Billing /></Suspense></NeedAccess>} />
         <Route path="profile" element={<Suspense fallback={<FullPageSpinner />}><Profile /></Suspense>} />
         <Route path="admin" element={<Suspense fallback={<FullPageSpinner />}><Admin /></Suspense>} />
       </Route>

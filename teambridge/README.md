@@ -207,11 +207,11 @@ npm test
 ```
 
 327 tests across GST computation, invoice numbering, client scoring, invoicing,
-billing, reimbursement approval and payment, task assignment and daily updates,
+payroll, reimbursement approval and payment, task assignment and daily updates,
 project permissions, personal to-do privacy, database snapshots and API
 integration (auth, RBAC, tenant isolation, idempotency, mobile sync, audit trail).
 
-The PRD asks for ≥70% coverage on scoring, invoicing and billing logic:
+The PRD asks for ≥70% coverage on scoring and invoicing logic:
 
 | Module | Line coverage |
 |---|---|
@@ -219,10 +219,7 @@ The PRD asks for ≥70% coverage on scoring, invoicing and billing logic:
 | `services/invoicing.js` | 100% |
 | `services/numbering.js` | 100% |
 | `services/gst.js` | 100% |
-| `routes/billing.routes.js` | 94% |
 
-The uncovered billing lines are the Razorpay and Stripe HTTP calls, which need
-real gateway credentials to exercise.
 
 ---
 
@@ -236,7 +233,6 @@ with no configuration at all; the variables matter when you connect real service
 | `PORT` | API port (default 4010) |
 | `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | **Change these before deploying.** Production refuses to start with the dev defaults — see [docs/DEPLOY.md](docs/DEPLOY.md) |
 | `EMAIL_PROVIDER` | `log` (default) or `smtp` |
-| `RAZORPAY_KEY_ID` / `STRIPE_SECRET_KEY` | Subscription billing |
 | `JOBS_ENABLED` | Set `false` to stop the background runner |
 
 With the default `log` providers every notification is written to the delivery log

@@ -67,8 +67,9 @@ Three layers, in order:
 404 says nothing at all, which is the correct answer to "does agency B have a
 client with this id?".
 
-Suspended and cancelled tenants become read-only rather than locked out: reads and
-the full data export keep working, writes return `402 subscription_read_only`.
+A workspace the platform suspends or closes becomes read-only rather than locked out:
+reads and the full data export keep working, writes return `423 workspace_read_only`.
+There are no plans, trials or subscription billing.
 Nobody is ever held hostage by their own data.
 
 ---

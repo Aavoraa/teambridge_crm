@@ -83,6 +83,7 @@ const linkFor = (d) => ({
   proposal: `/proposals/${d.source_id}`,
   follow_up: `/crm/${d.source_id}`,
   leave: '/hr/leave',
+  checklist_task: '/hr?tab=checklists',
 }[d.source_type] || '/');
 
 /** "45 minutes" / "2 hours" / "3 days" - whichever unit reads honestly. */

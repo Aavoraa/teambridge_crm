@@ -1,11 +1,9 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, ArrowLeft, Check } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { Logo } from '../components/Logo';
-import { api, ApiError } from '../lib/api';
-import { money } from '../lib/format';
+import { ApiError } from '../lib/api';
 import { Button, Field, Input, cx, PasswordInput } from '../components/ui';
 import {
   SecurityQuestionFields, EMPTY_SECURITY_QUESTION, isSecurityQuestionComplete,
@@ -13,9 +11,8 @@ import {
 } from '../components/SecurityQuestion';
 
 /**
- * S7 — tenant self-signup. Three short steps rather than one long form:
- * agency → account → plan. The trial needs no card, so the plan step is a
- * preference, not a payment.
+ * Tenant self-signup. Two short steps rather than one long form: agency, then
+ * the owner account. There are no plans, trials or payments.
  */
 export default function Signup() {
   const { signUp } = useAuth();
@@ -25,31 +22,25 @@ export default function Signup() {
   const [form, setForm] = useState({
     agency_name: '', city: 'Coimbatore',
     owner_name: '', email: '', phone: '', password: '',
-    plan_code: 'growth' as 'starter' | 'growth' | 'scale',
   });
   const [security, setSecurity] = useState<SecurityQuestionValue>(EMPTY_SECURITY_QUESTION);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
 
-  const { data: plans } = useQuery({
-    queryKey: ['plans'],
-    queryFn: () => api.get('/plans').then((r) => r.data),
-  });
 
   const set = (k: string, v: string) => {
     setForm((f) => ({ ...f, [k]: v }));
     setFieldErrors((e) => ({ ...e, [k]: '' }));
   };
 
-  const STEPS = ['Your agency', 'Your account', 'Pick a plan'];
+  const STEPS = ['Your agency', 'Your account'];
 
   const canAdvance = () => {
     if (step === 0) return form.agency_name.trim().length >= 2;
-    if (step === 1) return form.owner_name.trim().length >= 2
+    return form.owner_name.trim().length >= 2
       && /\S+@\S+\.\S+/.test(form.email) && form.password.length >= 8
       && isSecurityQuestionComplete(security);
-    return true;
   };
 
   const submit = async () => {
@@ -63,7 +54,6 @@ export default function Signup() {
         password: form.password,
         phone: form.phone || undefined,
         city: form.city || undefined,
-        plan_code: form.plan_code,
         security_question: security.question.trim(),
         security_answer: security.answer.trim(),
       });
@@ -163,39 +153,6 @@ export default function Signup() {
               </div>
             )}
 
-            {step === 2 && (
-              <div className="space-y-4">
-                <div>
-                  <h1 className="text-[20px] font-semibold text-ink">Pick a starting plan</h1>
-                  <p className="mt-1 text-[13.5px] text-subtle">
-                    Fourteen days free, no card needed. Flat rate by team size — every plan has
-                    unlimited users within its band.
-                  </p>
-                </div>
-                <div className="space-y-2.5">
-                  {(plans || []).map((p: any) => (
-                    <button key={p.code} type="button" onClick={() => set('plan_code', p.code)}
-                      className={cx('w-full rounded-lg border p-3.5 text-left transition-colors duration-150 cursor-pointer',
-                        form.plan_code === p.code
-                          ? 'border-[var(--brand)] bg-brand-soft ring-1 ring-[var(--brand)]'
-                          : 'border-line bg-raised hover:border-line-strong')}>
-                      <div className="flex items-baseline justify-between gap-3">
-                        <span className="font-semibold text-ink">{p.name}</span>
-                        <span className="text-ink font-semibold tabular">
-                          {money(p.price_monthly_minor)}<span className="text-subtle font-normal text-[13px]">/mo</span>
-                        </span>
-                      </div>
-                      <p className="mt-0.5 text-[13px] text-subtle">
-                        {p.band_min_users === 1 ? `Up to ${p.band_max_users}` : `${p.band_min_users}–${p.band_max_users}`} users
-                        {p.limits.clients ? ` · ${p.limits.clients} clients` : ' · unlimited clients'}
-                        {p.features.client_portal ? ' · client portal' : ''}
-                        {p.features.api_access ? ' · API access' : ''}
-                      </p>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
 
             {error && (
               <p role="alert" className="mt-4 rounded-md border border-[color-mix(in_srgb,var(--negative)_30%,transparent)]
@@ -209,11 +166,11 @@ export default function Signup() {
                 <Button onClick={() => setStep((s) => s - 1)} icon={<ArrowLeft size={15} />}>Back</Button>
               ) : <span />}
 
-              {step < 2 ? (
+              {step < STEPS.length - 1 ? (
                 <Button variant="primary" onClick={() => setStep((s) => s + 1)}
                   disabled={!canAdvance()} icon={<ArrowRight size={15} />}>Continue</Button>
               ) : (
-                <Button variant="primary" onClick={submit} loading={loading} icon={<ArrowRight size={15} />}>
+                <Button variant="primary" onClick={submit} loading={loading} disabled={!canAdvance()} icon={<ArrowRight size={15} />}>
                   Create workspace
                 </Button>
               )}

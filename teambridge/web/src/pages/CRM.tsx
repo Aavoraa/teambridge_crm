@@ -6,6 +6,7 @@ import {
   TrendingUp, PhoneCall, Building2, ChevronRight,
 } from 'lucide-react';
 import { api } from '../lib/api';
+import { store } from '../lib/storage';
 import { useAuth } from '../lib/auth';
 import { useBoardDnd, useKeyboardCardMove, type CardDrop } from '../lib/useBoardDnd';
 import { money, relative, daysUntil } from '../lib/format';
@@ -216,7 +217,13 @@ function PipelineBoard({ stages, serviceLines, onAdd }: {
   const canEdit = can('crm', 'edit');
   const canReorderStages = can('settings', 'edit');
 
-  const [labelsOpen, setLabelsOpen] = useState(false);
+  // Service-line labels show their names by default; hiding them is remembered on this device.
+  const [labelsOpen, setLabelsOpenState] = useState(() => store.get('teambridge.crm.labels') !== 'hidden');
+  const setLabelsOpen = (fn: (v: boolean) => boolean) => setLabelsOpenState((v) => {
+    const next = fn(v);
+    store.set('teambridge.crm.labels', next ? 'shown' : 'hidden');
+    return next;
+  });
   const slName = useMemo(
     () => Object.fromEntries((serviceLines || []).map((s: any) => [s.id, s.name])),
     [serviceLines],
@@ -469,7 +476,7 @@ function PipelineCard({ client: c, labelsOpen, slName, grabbed, canEdit, onOpen,
       data-card={c.id}
       tabIndex={0}
       role="button"
-      aria-label={`${c.name}, health ${health}${canEdit ? '. Press space to move this card.' : ''}`}
+      aria-label={`${c.name}${labels.length ? `, ${labels.map((l) => l.text).join(', ')}` : ''}, health score ${health}${canEdit ? '. Press space to move this card.' : ''}`}
       className={cx('board-card group', grabbed && 'is-grabbed')}
       onClick={onOpen}
       onKeyDown={(e) => {
@@ -525,7 +532,7 @@ function PipelineCard({ client: c, labelsOpen, slName, grabbed, canEdit, onOpen,
           <span className="h-1 w-8 rounded-full bg-line overflow-hidden" aria-hidden>
             <span className="block h-full rounded-full" style={{ width: `${health}%`, background: healthTone }} />
           </span>
-          <span className="text-[11px] font-semibold tabular" style={{ color: healthTone }}>{health}</span>
+          <span className="text-[11px] font-semibold tabular" style={{ color: healthTone }}><span className="font-normal text-subtle">Health </span>{health}</span>
         </span>
 
         {c.owner_name && <Avatar name={c.owner_name} url={c.owner_avatar} size={20} />}

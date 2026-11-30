@@ -13,6 +13,8 @@ import { meetingsRouter } from './meetings.routes.js';
 import { notificationsRouter } from './notifications.routes.js';
 import { chatRouter } from './chat.routes.js';
 import { hrRouter } from './hr.routes.js';
+import { payrollRouter } from './payroll.routes.js';
+import { checklistsRouter } from './checklists.routes.js';
 import { sopRouter, kpiRouter } from './sop.routes.js';
 import { crmRouter } from './crm.routes.js';
 import { clientsRouter } from './clients.routes.js';
@@ -32,7 +34,6 @@ import { settingsRouter } from './settings.routes.js';
 import { usersRouter } from './users.routes.js';
 import { publicJoinRouter, joinAdminRouter } from './join.routes.js';
 import { calendarRouter } from './calendar.routes.js';
-import { billingRouter } from './billing.routes.js';
 import { adminRouter } from './admin.routes.js';
 import { syncRouter, fileRouter } from './sync.routes.js';
 import { openapi } from '../openapi.js';
@@ -57,9 +58,6 @@ api.get('/announcements', async (req, res) => ok(res, await all(
     ORDER BY created_at DESC`,
   [nowIso(), nowIso()],
 )));
-
-api.get('/plans', async (req, res) => ok(res, (await all('SELECT * FROM plans WHERE active = 1 ORDER BY sort'))
-  .map((p) => ({ ...p, features: JSON.parse(p.features || '{}'), limits: JSON.parse(p.limits || '{}') }))));
 
 /**
  * Background jobs on a serverless host. There is no process to keep a timer,
@@ -110,6 +108,8 @@ api.use('/meetings', meetingsRouter);
 api.use('/notifications', notificationsRouter);
 api.use('/chat', chatRouter);
 api.use('/hr', hrRouter);
+api.use('/payroll', payrollRouter);
+api.use('/checklists', checklistsRouter);
 api.use('/sop', sopRouter);
 api.use('/kpis', kpiRouter);
 api.use('/crm', crmRouter);
@@ -129,7 +129,6 @@ api.use('/settings', settingsRouter);
 api.use('/users', usersRouter);
 api.use('/team-join', joinAdminRouter);
 api.use('/calendar', calendarRouter);
-api.use('/billing', billingRouter);
 api.use('/sync', syncRouter);
 api.use('/files', fileRouter);
 // Client and project documents. Staff only: a client portal login never reaches it.

@@ -143,7 +143,7 @@ Resources:
       Name: teambridge/jwt-refresh
       GenerateSecretString: { PasswordLength: 64, ExcludePunctuation: true }
 
-  # Service keys (email, billing...). Starts empty; fill it
+  # Service keys (email, push...). Starts empty; fill it
   # with infra/aws/set-secrets.ps1 (it reads your server/.env).
   IntegrationsSecret:
     Type: AWS::SecretsManager::Secret

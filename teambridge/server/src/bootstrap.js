@@ -4,7 +4,7 @@
  *
  *   node src/bootstrap.js path/to/team.json [--dry-run]
  *
- * It creates the tables, the subscription plans, one workspace (with the
+ * It creates the tables, one workspace (with the
  * standard starter settings: pipeline stages, service lines, leave types, SOP
  * and KPI templates), its owner, and every user in the file. Nobody's password
  * passes through here: each person gets a one-time link to set their own.
@@ -37,7 +37,6 @@ const schema = z.object({
     city: z.string().trim().max(80).optional().nullable(),
     timezone: z.string().trim().default('Asia/Kolkata'),
     currency: z.string().trim().length(3).default('INR'),
-    plan: z.enum(['starter', 'growth', 'scale']).default('scale'),
   }),
   owner: person,
   users: z.array(person.extend({
@@ -68,8 +67,7 @@ console.log(`Workspace "${team.workspace.name}": owner ${team.owner.email}, ${te
 if (dryRun) { console.log('Dry run: the file is valid. Nothing was written.'); process.exit(0); }
 
 const { get, run, tx, init, closeBackend } = await import('./db/index.js');
-const { uuid, nowIso, token, addMonths } = await import('./lib/util.js');
-const { seedPlans } = await import('./db/plans.js');
+const { uuid, nowIso, token } = await import('./lib/util.js');
 const { provisionTenant } = await import('./services/provisioning.js');
 
 await init();
@@ -78,7 +76,6 @@ if (await get('SELECT id FROM tenants LIMIT 1')) {
   await closeBackend();
   process.exit(1);
 }
-await seedPlans();
 
 const links = [];
 const ts = nowIso();
@@ -90,19 +87,11 @@ const { tenantId, ownerId } = await provisionTenant({
   password: token(24),
   phone: team.owner.phone || null,
   city: team.workspace.city || null,
-  planCode: team.workspace.plan,
 });
 
 await tx(async () => {
   await run('UPDATE tenants SET timezone = ?, currency = ?, updated_at = ? WHERE id = ?',
     [team.workspace.timezone, team.workspace.currency, ts, tenantId]);
-  // Your own company's workspace: an active plan, not a 14-day trial.
-  const plan = await get('SELECT id FROM plans WHERE code = ?', [team.workspace.plan]);
-  await run(
-    `UPDATE subscriptions SET plan_id = ?, status = 'active', seats = ?, trial_ends_at = NULL,
-       current_period_start = ?, current_period_end = ?, updated_at = ? WHERE tenant_id = ?`,
-    [plan.id, emails.length, ts, addMonths(new Date(), 12).toISOString(), ts, tenantId],
-  );
   const ownerToken = token(24);
   await run(`UPDATE users SET status = 'invited', invite_token = ?, designation = COALESCE(?, designation),
                department = ?, updated_at = ? WHERE id = ?`,

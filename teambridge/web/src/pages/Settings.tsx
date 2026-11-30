@@ -142,7 +142,7 @@ function WorkspaceTab() {
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Primary colour" hint="Used on the invoices, proposals and reports you send.">
                 <div className="flex gap-2">
-                  <input type="color" value={form.brand_primary || '#17703F'} disabled={!editable}
+                  <input type="color" value={form.brand_primary || '#1D4ED8'} disabled={!editable}
                     onChange={(e) => set('brand_primary', e.target.value.toUpperCase())}
                     aria-label="Primary colour"
                     className="h-9 w-12 rounded-md border border-line-strong cursor-pointer bg-raised p-1" />

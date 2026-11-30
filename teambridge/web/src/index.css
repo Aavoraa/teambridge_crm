@@ -15,17 +15,17 @@
   --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
   --font-serif: Georgia, 'Times New Roman', Times, serif;
 
-  --color-brand-50: #eef8f2;
-  --color-brand-100: #dcf0e3;
-  --color-brand-200: #b8e1c7;
-  --color-brand-300: #86cba0;
-  --color-brand-400: #4fb077;
-  --color-brand-500: #22a35a;   /* the green of the icons and progress */
-  --color-brand-600: #1a8a4b;
-  --color-brand-700: #17703f;
-  --color-brand-800: #155a35;
-  --color-brand-900: #124a2d;
-  --color-brand-950: #082a18;
+  --color-brand-50: #eff6ff;
+  --color-brand-100: #dbeafe;
+  --color-brand-200: #bfdbfe;
+  --color-brand-300: #93c5fd;
+  --color-brand-400: #60a5fa;
+  --color-brand-500: #2563eb;   /* the blue of the icons and progress (the logo's blue) */
+  --color-brand-600: #1d4ed8;
+  --color-brand-700: #1e40af;
+  --color-brand-800: #1e3a8a;
+  --color-brand-900: #172554;
+  --color-brand-950: #0b1533;
 
   --color-accent-50: #fff7ed;
   --color-accent-100: #ffedd5;
@@ -49,10 +49,10 @@
   --ink-muted: #3f4652;        /* body text */
   --ink-subtle: #6b7280;       /* labels — 4.8:1 on white */
   --ink-inverse: #ffffff;
-  --brand: #17703f;            /* green as text and for active items — 6.2:1 */
-  --brand-vivid: #22a35a;      /* the brighter green, for icons and fills */
+  --brand: #1d4ed8;            /* blue as text and for active items — 6.7:1 on white */
+  --brand-vivid: #2563eb;      /* the brighter blue, for icons and fills */
   --brand-contrast: #ffffff;   /* text on a --brand fill */
-  --brand-soft: #eaf6ef;       /* active nav, selected pills */
+  --brand-soft: #eaf1fe;       /* active nav, selected pills */
   --accent: #b45309;           /* orange as text */
   --accent-bg: #f59e0b;
   --accent-contrast: #2a1806;
@@ -64,9 +64,11 @@
   --negative-contrast: #ffffff;
   --warning: #b45309;
   --warning-soft: #fff4e6;
-  --info: #2563eb;
-  --info-soft: #eaf1fe;
-  --ring: #22a35a;
+  --info: #0369a1;             /* sky, so it reads apart from the brand blue */
+  --info-soft: #e6f3fa;
+  --violet: #6d28d9;
+  --violet-soft: #f1ecfe;
+  --ring: #2563eb;
   --shadow-sm: 0 1px 2px 0 rgb(16 24 40 / 0.03);
   --shadow-md: 0 2px 8px -2px rgb(16 24 40 / 0.08), 0 1px 2px 0 rgb(16 24 40 / 0.04);
   --shadow-lg: 0 16px 36px -10px rgb(16 24 40 / 0.18), 0 4px 10px -4px rgb(16 24 40 / 0.08);
@@ -83,10 +85,10 @@
   --ink-muted: #c7cdd5;
   --ink-subtle: #929aa6;
   --ink-inverse: #0e1014;
-  --brand: #4ccf85;            /* 8.4:1 on the dark card */
-  --brand-vivid: #4ccf85;
-  --brand-contrast: #06210f;
-  --brand-soft: #12271b;
+  --brand: #8ab4ff;            /* light blue, readable on the dark card */
+  --brand-vivid: #6b9bff;
+  --brand-contrast: #0b1533;
+  --brand-soft: #14203a;
   --accent: #fbbf24;
   --accent-bg: #f59e0b;
   --accent-contrast: #2a1806;
@@ -98,9 +100,11 @@
   --negative-contrast: #2c1416;
   --warning: #fbbf24;
   --warning-soft: #2a1f0b;
-  --info: #7aa7ff;
-  --info-soft: #14203a;
-  --ring: #4ccf85;
+  --info: #7dd3fc;
+  --info-soft: #0d2331;
+  --violet: #c4b5fd;
+  --violet-soft: #221a3a;
+  --ring: #8ab4ff;
   --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.35);
   --shadow-md: 0 2px 8px -2px rgb(0 0 0 / 0.5);
   --shadow-lg: 0 16px 36px -10px rgb(0 0 0 / 0.65);
@@ -129,6 +133,7 @@
   --color-warning-soft: var(--warning-soft);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
+  --color-violet-soft: var(--violet-soft);
 }
 
 /* ----------------------------------------------------------------- base */
@@ -450,3 +455,136 @@ html.platform-ios select {
   font-size: max(16px, 1em);
 }
 
+
+/* ------------------------------------------------------------ blue sidebar
+   The sidebar is light grey (charcoal in the dark theme); the page you are
+   on is a white card with a dark edge. The user
+   menu that opens from the sidebar foot goes back to the page colours. */
+:root {
+  --app-surface-raised: var(--surface-raised);
+  --app-surface-sunken: var(--surface-sunken);
+  --app-border: var(--border);
+  --app-ink: var(--ink);
+  --app-ink-muted: var(--ink-muted);
+  --app-ink-subtle: var(--ink-subtle);
+  --app-brand: var(--brand);
+  --app-brand-soft: var(--brand-soft);
+}
+.sidebar-blue {
+  /* Light grey panel with dark text. */
+  background: #f4f4f5;
+  border-right: 1px solid #e4e4e7;
+  --surface-raised: #f4f4f5;
+  --surface-sunken: rgb(0 0 0 / 0.045);        /* hover */
+  --border: #e4e4e7;
+  --ink: #18181b;
+  --ink-muted: #3f3f46;
+  --ink-subtle: #71717a;
+  --brand: #18181b;                            /* the page you are on */
+  --brand-soft: #ffffff;                       /* its fill, and count badges */
+  --ring: #18181b;
+  --side-icon: #71717a;
+  --side-icon-on: #18181b;
+  --side-edge: #18181b;
+}
+:root.dark .sidebar-blue {
+  /* In the dark theme it becomes charcoal, so it does not glare. */
+  background: #18181b;
+  border-right-color: rgb(255 255 255 / 0.06);
+  --surface-raised: #18181b;
+  --surface-sunken: rgb(255 255 255 / 0.06);
+  --border: rgb(255 255 255 / 0.08);
+  --ink: #ffffff;
+  --ink-muted: #e4e4e7;
+  --ink-subtle: #a1a1aa;
+  --brand: #ffffff;
+  --brand-soft: rgb(255 255 255 / 0.10);
+  --ring: #ffffff;
+  --side-icon: #a1a1aa;
+  --side-icon-on: #ffffff;
+  --side-edge: #ffffff;
+}
+.sidebar-blue nav a[aria-current="page"] { box-shadow: var(--shadow-sm); }
+.sidebar-blue nav { scrollbar-width: thin; }
+:root.dark .sidebar-blue nav { scrollbar-color: rgb(255 255 255 / 0.14) transparent; }
+/* Icons in one quiet grey; full ink on the page you are on. */
+.sidebar-blue nav svg:first-child { color: var(--side-icon); }
+.sidebar-blue nav a[aria-current="page"] > svg:first-child,
+.sidebar-blue nav > ul > li > button[aria-expanded="true"] > svg:first-child,
+.sidebar-blue nav a:hover > svg:first-child,
+.sidebar-blue nav button:hover > svg:first-child { color: var(--side-icon-on); }
+/* The page you are on: a dark edge on its left. */
+.sidebar-blue nav a[aria-current="page"] { position: relative; }
+.sidebar-blue nav a[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 22%;
+  bottom: 22%;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--side-edge);
+}
+/* Collapsed on a wide screen: a strip of icons, names on hover. */
+@media (min-width: 1024px) {
+  .sidebar-blue.is-rail { width: 76px; }
+  .is-rail > div:first-child { flex-direction: column; justify-content: center; gap: 10px; height: auto; padding: 18px 0 10px; }
+  .is-rail .sidebar-toggle { margin: 0; }
+  .is-rail .sidebar-wordmark > div { display: none; }
+  .is-rail nav { padding-left: 12px; padding-right: 12px; }
+  .is-rail nav li > :is(a, button) { justify-content: center; padding-left: 0; padding-right: 0; gap: 0; }
+  .is-rail nav li > :is(a, button) > :not(svg:first-child) { display: none; }
+  .is-rail nav li > ul { display: none; }
+  .is-rail .sidebar-user { padding-left: 12px; padding-right: 12px; }
+  .is-rail .sidebar-user > button { justify-content: center; padding-left: 0; padding-right: 0; }
+  .is-rail .sidebar-user > button > :not(:first-child) { display: none; }
+  .is-rail .sidebar-menu { right: auto; width: 240px; }
+  /* The section holding the page you are on stands in for it. */
+  .is-rail nav li:has(a[aria-current="page"]) > button { position: relative; background: var(--brand-soft); box-shadow: var(--shadow-sm); }
+  .is-rail nav li:has(a[aria-current="page"]) > button > svg:first-child { color: var(--side-icon-on); }
+  .is-rail nav li:has(a[aria-current="page"]) > button::before {
+    content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px;
+    border-radius: 0 3px 3px 0; background: var(--side-edge);
+  }
+}
+
+.sidebar-blue .sidebar-menu {
+  --surface-raised: var(--app-surface-raised);
+  --surface-sunken: var(--app-surface-sunken);
+  --border: var(--app-border);
+  --ink: var(--app-ink);
+  --ink-muted: var(--app-ink-muted);
+  --ink-subtle: var(--app-ink-subtle);
+  --brand: var(--app-brand);
+  --brand-soft: var(--app-brand-soft);
+}
+
+/* ------------------------------------------------------------ dashboard hero */
+.day-hero { box-shadow: var(--shadow-sm); }
+.day-cal { background: var(--surface-raised); }
+.day-cal-top { background: var(--brand); color: var(--brand-contrast); }
+
+/* Day tiles: a quiet tint per figure; alert colour only when it needs action. */
+.day-tile.hue-rose   { --hue: #be123c; }
+.day-tile.hue-amber  { --hue: #b45309; }
+.day-tile.hue-sky    { --hue: #0369a1; }
+.day-tile.hue-violet { --hue: #6d28d9; }
+.day-tile.hue-orange { --hue: #c2410c; }
+.day-tile.hue-teal   { --hue: #0f766e; }
+:root.dark .day-tile.hue-rose   { --hue: #fda4af; }
+:root.dark .day-tile.hue-amber  { --hue: #fcd34d; }
+:root.dark .day-tile.hue-sky    { --hue: #7dd3fc; }
+:root.dark .day-tile.hue-violet { --hue: #c4b5fd; }
+:root.dark .day-tile.hue-orange { --hue: #fdba74; }
+:root.dark .day-tile.hue-teal   { --hue: #5eead4; }
+.day-tile-icon { color: var(--hue); background: color-mix(in srgb, var(--hue) 10%, transparent); }
+.day-tile:hover { border-color: var(--border-strong); background: var(--surface-hover); }
+.day-tile.is-alert { border-color: color-mix(in srgb, var(--hue) 35%, var(--border)); }
+.day-tile.is-alert::before {
+  content: ""; position: absolute; left: -1px; top: 14px; bottom: 14px; width: 3px;
+  border-radius: 0 3px 3px 0; background: var(--hue);
+}
+.day-tile.is-alert .day-tile-value { color: var(--hue); }
+
+/* Status pills: a hairline outline in the pill's own colour. */
+.badge { border-color: color-mix(in srgb, currentColor 22%, transparent); }

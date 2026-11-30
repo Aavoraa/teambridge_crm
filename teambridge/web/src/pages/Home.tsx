@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  Clock, AlertTriangle, PhoneCall, CalendarDays, CheckCircle2, LogIn, LogOut,
+  Clock, AlertTriangle, PhoneCall, CheckCircle2, LogIn, LogOut,
   ListChecks, ArrowUpRight, Bell, Stamp, Plus, PencilLine, Users2, CalendarOff, Send,
 } from 'lucide-react';
 import { api } from '../lib/api';
@@ -21,6 +21,7 @@ import { TodoPlanSection } from '../components/TomorrowTodo';
 import { announceCheckIn } from '../components/TodoReminders';
 import { DailyUpdateModal } from '../components/DailyUpdate';
 import DashboardOverview from '../components/DashboardOverview';
+import { DayHero, DayTile } from '../components/DayHero';
 
 /**
  * The landing page answers one question: what does *this person* need to do
@@ -102,9 +103,10 @@ export default function Home() {
 
   return (
     <>
-      <PageHeader
-        title="Dashboard Overview"
-        subtitle={`${greeting}, ${data?.greeting_name || user?.name?.split(' ')[0]} · ${date(new Date().toISOString(), 'long')}`}
+      <DayHero
+        greeting={greeting}
+        name={data?.greeting_name || user?.name?.split(' ')[0] || ''}
+        summary={daySummary(c)}
         actions={
           <>
             {assignsWork(user?.role) ? (can('action_items', 'create') && (
@@ -146,33 +148,20 @@ export default function Home() {
         }
       />
 
-      {/* The design's overview: figures, trend, funnel, activity and schedule. */}
-      <DashboardOverview home={data} />
-
-      <div className="mt-10 mb-4 flex items-end justify-between gap-3">
-        <div>
-          <h2 className="text-[21px] font-semibold tracking-[-0.02em] text-ink">Your day</h2>
-          <p className="mt-0.5 text-[14px] text-subtle">Your tasks, plans and team, for today.</p>
-        </div>
-      </div>
-
       {/* ------------------------------------------------------- counters */}
       <div className="grid gap-4 grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 mb-6">
-        <Stat label="Overdue" value={c.overdue ?? 0} tone={c.overdue ? 'negative' : 'neutral'}
-          icon={<AlertTriangle size={15} />} onClick={() => navigate('/action-items?overdue=true')}
-          sub={c.overdue ? 'needs attention now' : 'nothing overdue'} />
-        <Stat label="Due today" value={c.due_today ?? 0} icon={<Clock size={15} />}
-          onClick={() => navigate('/action-items')} />
-        <Stat label="In progress" value={c.in_progress ?? 0} icon={<ListChecks size={15} />}
-          onClick={() => navigate('/action-items?status=in_progress')} />
-        <Stat label="Needs update" value={c.needs_update ?? 0}
-          tone={c.needs_update ? 'warning' : 'neutral'} icon={<PencilLine size={15} />}
-          onClick={() => navigate('/action-items?tab=updates')}
-          sub={c.needs_update ? 'not written up today' : 'all written up'} />
-        <Stat label="Escalations" value={c.escalations ?? 0} tone={c.escalations ? 'warning' : 'neutral'}
-          icon={<ArrowUpRight size={15} />} onClick={() => navigate('/deadlines?tab=escalations')} />
-        <Stat label="Unread" value={c.unread ?? 0} icon={<Bell size={15} />}
-          onClick={() => navigate('/notifications')} />
+        <DayTile hue="rose" alert label="Overdue" value={c.overdue ?? 0} icon={<AlertTriangle size={18} />}
+          sub={c.overdue ? 'needs attention now' : 'all clear'} onClick={() => navigate('/action-items?overdue=true')} />
+        <DayTile hue="amber" alert label="Due today" value={c.due_today ?? 0} icon={<Clock size={18} />}
+          sub={c.due_today ? 'finish before you leave' : 'nothing due'} onClick={() => navigate('/action-items')} />
+        <DayTile hue="sky" label="In progress" value={c.in_progress ?? 0} icon={<ListChecks size={18} />}
+          sub="being worked on" onClick={() => navigate('/action-items?status=in_progress')} />
+        <DayTile hue="violet" alert label="Needs update" value={c.needs_update ?? 0} icon={<PencilLine size={18} />}
+          sub={c.needs_update ? 'not written up yet' : 'all written up'} onClick={() => navigate('/action-items?tab=updates')} />
+        <DayTile hue="orange" alert label="Escalations" value={c.escalations ?? 0} icon={<ArrowUpRight size={18} />}
+          sub={c.escalations ? 'raised to you' : 'none raised'} onClick={() => navigate('/deadlines?tab=escalations')} />
+        <DayTile hue="teal" label="Unread" value={c.unread ?? 0} icon={<Bell size={18} />}
+          sub={c.unread ? 'alerts to read' : 'inbox clear'} onClick={() => navigate('/notifications')} />
       </div>
 
       {/* Advance Planner: the person's own plan, and their team's if they review any. */}
@@ -270,28 +259,6 @@ export default function Home() {
             )}
           </Card>
 
-          <Card>
-            <CardHeader title="Today's meetings" icon={<CalendarDays size={16} />}
-              action={<Link to="/meetings" className="text-[13px] text-[var(--brand)] hover:underline">All</Link>} />
-            {!data?.meetings?.length ? (
-              <EmptyState compact title="No meetings today" message="Your calendar is clear." />
-            ) : (
-              <ul className="divide-y divide-[var(--border)]">
-                {data.meetings.map((m: any) => (
-                  <li key={m.id} className="px-4 py-3">
-                    <Link to={`/meetings?open=${m.id}`} className="block group">
-                      <p className="text-[13.5px] font-medium text-ink group-hover:text-[var(--brand)] transition-colors leading-snug">
-                        {m.title}
-                      </p>
-                      <p className="mt-0.5 text-[12.5px] text-subtle">
-                        {time(m.scheduled_at)} · {m.duration_minutes} min{m.location ? ` · ${m.location}` : ''}
-                      </p>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
 
           <Card>
             <CardHeader title="Follow-ups due" icon={<PhoneCall size={16} />}
@@ -344,22 +311,6 @@ export default function Home() {
             </Card>
           )}
 
-          <Card>
-            <CardHeader title="Recent alerts" icon={<Bell size={16} />}
-              action={<Link to="/notifications" className="text-[13px] text-[var(--brand)] hover:underline">All</Link>} />
-            {!data?.recent_notifications?.length ? (
-              <EmptyState compact title="All quiet" />
-            ) : (
-              <ul className="divide-y divide-[var(--border)]">
-                {data.recent_notifications.slice(0, 5).map((n: any) => (
-                  <li key={n.id} className={cx('px-4 py-2.5', !n.read_at && 'bg-brand-soft/40')}>
-                    <p className="text-[13px] text-ink leading-snug">{n.title}</p>
-                    <p className="text-[11.5px] text-subtle mt-0.5">{relative(n.created_at)}</p>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
         </div>
 
         {/* ------------------------------------------------------ team chat */}
@@ -367,6 +318,11 @@ export default function Home() {
         <div className="min-w-0 lg:col-span-3">
           <MiniChat className="lg:sticky lg:top-5 h-[calc(100dvh-19rem)] min-h-[560px]" />
         </div>
+      </div>
+
+      {/* The business overview: figures, trend, funnel, activity and schedule. */}
+      <div className="mt-10">
+        <DashboardOverview home={data} />
       </div>
 
       {logging && (
@@ -501,6 +457,19 @@ const ApprovalRow = ({ label, count, to }: { label: string; count: number; to: s
     </Link>
   </li>
 );
+
+/** One line saying what is waiting, most urgent first. */
+function daySummary(c: any) {
+  const parts: string[] = [];
+  const n = (v: number, one: string, many: string) => `${v} ${v === 1 ? one : many}`;
+  if (c.overdue) parts.push(n(c.overdue, 'task overdue', 'tasks overdue'));
+  if (c.due_today) parts.push(n(c.due_today, 'due today', 'due today'));
+  if (c.escalations) parts.push(n(c.escalations, 'escalation', 'escalations'));
+  if (c.unread) parts.push(n(c.unread, 'unread alert', 'unread alerts'));
+  if (!parts.length) return 'Nothing is waiting on you today.';
+  const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+  return <>Waiting on you: <span className="font-semibold text-ink">{list}</span>.{!c.overdue && ' Nothing overdue.'}</>;
+}
 
 function HomeSkeleton() {
   return (

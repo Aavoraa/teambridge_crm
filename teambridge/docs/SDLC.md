@@ -141,15 +141,13 @@ order does not matter.
 | `api.test.js` | Auth, RBAC, tenant isolation, idempotency, audit trail, mobile sync |
 | `invoicing.test.js`, `numbering.test.js`, `gst.test.js` | Money: totals, CGST/SGST split, sequence integrity |
 | `scoring.test.js`, `clients.test.js`, `pipeline.test.js` | Client scores and the CRM lifecycle |
-| `billing.test.js` | Subscription plans and gateway wiring |
+| `payroll.test.js`, `checklists.test.js` | Pay runs and payslips; onboarding and exit |
 | `chat.test.js`, `projectTeams.test.js`, `recovery.test.js` | SSE chat, project membership, password recovery |
 | `snapshot.test.js` | Slot alternation, corrupt-slot fallback, failed-upload safety |
 
-**What to test.** The PRD asks for ≥70% line coverage on scoring, invoicing and
-billing logic; those sit at 100/100/100/94%. The rule that keeps it there: a
-business rule belongs in a service, and a service change ships with a test. The
-uncovered billing lines are the live Razorpay and Stripe HTTP calls, which need
-real gateway credentials.
+**What to test.** The PRD asks for ≥70% line coverage on scoring and invoicing
+logic. The rule that keeps it there: a business rule belongs in a service, and a
+service change ships with a test.
 
 **Front end.** There are no automated front-end tests. The gate is
 `npm --workspace web run typecheck` plus running the app. Note that

@@ -441,10 +441,16 @@ export default function ActionItems() {
             <Card>
               <EmptyState icon={<ListChecks size={20} />}
                 title={activeFilterCount || search ? 'No action items match' : assigns ? 'No action items yet' : 'No tasks for you yet'}
-                message={activeFilterCount || search ? 'Try loosening the filters.'
+                message={activeFilterCount || search ? 'Nothing matches this search and these filters.'
                   : assigns ? 'Create the first item to start tracking work.'
                     : 'Tasks your manager gives you show up here. Keep your own work as private to-dos, or ask for a task.'}
-                action={activeFilterCount || search ? undefined : assigns ? (can('action_items', 'create')
+                action={activeFilterCount || search ? (
+                  <Button icon={<X size={15} />} onClick={() => {
+                    clearFilters();
+                    // Back to where the search started, so typing again just works.
+                    requestAnimationFrame(() => (document.querySelector('main input[type=search]') as HTMLInputElement | null)?.focus());
+                  }}>Clear search and filters</Button>
+                ) : assigns ? (can('action_items', 'create')
                   ? <Button variant="primary" icon={<Plus size={15} />} onClick={() => setCreateOpen(true)}>New item</Button>
                   : undefined) : (
                   <div className="flex flex-wrap justify-center gap-2">

@@ -82,11 +82,6 @@ export const config = {
     },
   },
 
-  billing: {
-    razorpayKeyId: process.env.RAZORPAY_KEY_ID || '',
-    razorpayKeySecret: process.env.RAZORPAY_KEY_SECRET || '',
-    stripeSecret: process.env.STRIPE_SECRET_KEY || '',
-  },
 
   jobs: {
     enabled: bool(process.env.JOBS_ENABLED, true),

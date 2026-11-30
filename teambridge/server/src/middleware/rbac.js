@@ -13,8 +13,10 @@ export const MODULES = [
   'crm', 'proposals', 'projects',
   'invoices', 'costs', 'profitability',
   'reimbursements', 'reimbursement_finance',
+  // Salaries, monthly pay runs and payslips. Everyone sees their own payslips without it.
+  'payroll',
   'reports', 'dashboard',
-  'settings', 'users', 'billing', 'audit', 'platform',
+  'settings', 'users', 'audit', 'platform',
 ];
 
 export const ACTIONS = ['view', 'create', 'edit', 'approve', 'delete', 'export'];
@@ -61,7 +63,6 @@ export const ROLE_TEMPLATES = {
     dashboard: RO,
     settings: RO,
     users: RO,
-    billing: [],
     audit: RO,
     platform: [],
   },
@@ -97,7 +98,6 @@ export const ROLE_TEMPLATES = {
     dashboard: RO,
     settings: [],
     users: [],
-    billing: [],
     audit: [],
     platform: [],
   },
@@ -124,11 +124,12 @@ export const ROLE_TEMPLATES = {
     // The finance desk: verify, approve or reject, record payment, report.
     reimbursements: [...RW, 'approve', 'export'],
     reimbursement_finance: ALL,
+    // Sees pay runs, exports the bank sheet and marks a run paid; HR prepares it.
+    payroll: [...RO, 'approve', 'export'],
     reports: [...RW, 'export'],
     dashboard: RO,
     settings: RO,
     users: [],
-    billing: [...RO, 'edit'],
     audit: RO,
     platform: [],
   },
@@ -143,6 +144,7 @@ export const ROLE_TEMPLATES = {
     hr_leave: ALL,
     hr_performance: ALL,
     hr_hiring: ALL,
+    payroll: ALL,
     employees: [...RW, 'delete', 'export'],
     sop: RW,
     kpi: RW,
@@ -158,7 +160,6 @@ export const ROLE_TEMPLATES = {
     dashboard: RO,
     settings: RO,
     users: RW,
-    billing: [],
     audit: RO,
     platform: [],
   },
@@ -171,7 +172,7 @@ export const ROLE_TEMPLATES = {
     crm: [], proposals: [...RO, 'approve'], projects: [],
     invoices: RO, costs: [], profitability: [],
     reimbursements: [], reimbursement_finance: [],
-    reports: RO, dashboard: [], settings: [], users: [], billing: [], audit: [],
+    reports: RO, dashboard: [], settings: [], users: [], audit: [],
     platform: [],
   },
 };
@@ -213,7 +214,8 @@ async function roleAccess(tenantId, role) {
   const key = `${tenantId}:${role}`;
   if (!accessCache.has(key)) {
     const row = await get('SELECT permissions FROM role_access WHERE tenant_id = ? AND role = ?', [tenantId, role]);
-    accessCache.set(key, row ? normaliseAccess(parseJson(row.permissions, {})) : null);
+    // An area added after the owner saved this role (e.g. Payroll) starts from the template.
+    accessCache.set(key, row ? normaliseAccess({ ...template, ...parseJson(row.permissions, {}) }) : null);
   }
   return accessCache.get(key) || template;
 }

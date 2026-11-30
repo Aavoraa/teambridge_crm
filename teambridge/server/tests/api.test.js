@@ -36,11 +36,11 @@ describe('signup and session', () => {
       'retention-risk reason codes exist so the flag can never be free text');
   });
 
-  test('a new tenant starts on a trial', async () => {
-    const res = await api.get('/billing/subscription', { token: alphaToken });
-    assert.equal(res.status, 200);
-    assert.equal(res.body.data.status, 'trial');
-    assert.ok(res.body.data.trial_days_left > 0);
+  test('a new workspace has no plan, trial or billing', async () => {
+    assert.equal((await api.get('/billing/subscription', { token: alphaToken })).status, 404);
+    const me = await api.get('/auth/me', { token: alphaToken });
+    assert.equal(me.status, 200);
+    assert.equal(me.body.data.subscription, undefined);
   });
 
   test('the same email cannot sign up twice', async () => {
@@ -427,61 +427,6 @@ describe('invoicing over the API', () => {
     assert.equal(meta.body.data.numbering_audit.duplicate_numbers, 0);
     assert.equal(meta.body.data.numbering_audit.sequence_gaps, 0);
     assert.equal(meta.body.data.numbering_audit.clean, true);
-  });
-});
-
-describe('billing', () => {
-  test('the plan matrix is public so a pricing page can read it', async () => {
-    const res = await api.get('/plans');
-    assert.equal(res.status, 200, 'no token needed for the public plan list');
-    assert.ok(res.body.data.length > 0);
-    assert.ok('features' in res.body.data[0]);
-  });
-
-  test('the in-app plan list requires a session', async () => {
-    assert.equal((await api.get('/billing/plans')).status, 401);
-    assert.equal((await api.get('/billing/plans', { token: alphaToken })).status, 200);
-  });
-
-  test('a plan change quote includes GST and any add-on seats', async () => {
-    const res = await api.post('/billing/subscription/quote', {
-      plan_code: 'growth', billing_cycle: 'monthly',
-    }, { token: alphaToken });
-
-    assert.equal(res.status, 200);
-    assert.equal(res.body.data.gst_minor, Math.round(res.body.data.taxable_minor * 0.18));
-    assert.equal(res.body.data.total_minor, res.body.data.taxable_minor + res.body.data.gst_minor);
-  });
-
-  test('a yearly quote costs more upfront than a monthly one', async () => {
-    const monthly = (await api.post('/billing/subscription/quote', { plan_code: 'growth', billing_cycle: 'monthly' }, { token: alphaToken })).body.data;
-    const yearly = (await api.post('/billing/subscription/quote', { plan_code: 'growth', billing_cycle: 'yearly' }, { token: alphaToken })).body.data;
-
-    assert.ok(yearly.total_minor > monthly.total_minor);
-    assert.ok(yearly.base_minor < monthly.base_minor * 12, 'the annual plan is discounted against paying monthly');
-  });
-
-  test('an invalid coupon is rejected rather than silently ignored', async () => {
-    const res = await api.post('/billing/subscription/quote', {
-      plan_code: 'growth', coupon_code: 'NOTAREALCODE',
-    }, { token: alphaToken });
-    assert.equal(res.status, 400);
-  });
-
-  test('usage is reported against the plan limits', async () => {
-    const res = await api.get('/billing/subscription', { token: alphaToken });
-    const { usage } = res.body.data;
-
-    assert.ok(usage.users >= 1);
-    assert.equal(typeof usage.clients, 'number');
-    assert.ok('clients_limit' in usage);
-    assert.ok(!('whatsapp_credits' in usage), 'WhatsApp was removed: no message credits');
-    assert.ok(!('whatsapp_sent' in usage));
-  });
-
-  test('an unknown plan code is a 404, not a crash', async () => {
-    const res = await api.post('/billing/subscription/quote', { plan_code: 'enterprise-unicorn' }, { token: alphaToken });
-    assert.equal(res.status, 404);
   });
 });
 

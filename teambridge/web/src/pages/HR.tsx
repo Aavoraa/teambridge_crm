@@ -12,6 +12,7 @@ import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { announceCheckIn } from '../components/TodoReminders';
 import { PerformanceTab } from '../components/Performance';
+import { ChecklistsTab } from '../components/Checklists';
 import { MemberDrawer } from './Team';
 import {
   date, dateTime, time, monthLabel, percent, relative, money, titleCase, clockTime,
@@ -39,6 +40,8 @@ export default function HR() {
     { id: 'performance', label: 'Performance', module: 'hr_performance' },
     { id: 'hiring', label: 'Hiring', module: 'hr_hiring' },
   ].filter((t) => can(t.module, 'view'));
+  // Everyone: their own onboarding or exit tasks, and their team's checklists.
+  tabs.push({ id: 'checklists', label: 'Onboarding & exit', module: 'hr_attendance' });
   // HR and the owner set the leave and attendance policy.
   if (POLICY_ROLES.includes(user?.role || '')) tabs.push({ id: 'policies', label: 'Policies', module: 'hr_leave' });
 
@@ -53,6 +56,7 @@ export default function HR() {
       {tab === 'leave' && <LeaveTab />}
       {tab === 'performance' && <PerformanceTab />}
       {tab === 'hiring' && <HiringTab />}
+      {tab === 'checklists' && <ChecklistsTab />}
       {tab === 'policies' && POLICY_ROLES.includes(user?.role || '') && <PoliciesTab />}
     </>
   );
@@ -324,10 +328,9 @@ function AttendanceTab() {
                             className={a.network_verified ? 'text-[var(--positive)]' : 'text-[var(--warning)]'} />
                         </span>
                       )}
-                      {a.status === 'pending_approval' && (
-                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" aria-label="pending approval" />
-                      )}
-                      {a.check_out_at && <span className="h-1.5 w-1.5 rounded-full bg-[var(--ink-subtle)]" aria-label="checked out" />}
+                      {/* Said in words, not a coloured dot alone. */}
+                      {a.status === 'pending_approval' && <span className="text-[11px] font-medium text-[var(--accent)]">waiting on HR</span>}
+                      {a.check_out_at && <span className="text-[11px] text-subtle">left</span>}
                     </span>
                   ))}
                 </div>

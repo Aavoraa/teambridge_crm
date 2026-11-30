@@ -4,18 +4,18 @@ import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, Cell,
 } from 'recharts';
 import {
-  ShieldCheck, Building2, TrendingUp, Activity, Play, Megaphone, Ticket, LogIn, AlertTriangle, Plus,
+  ShieldCheck, Building2, TrendingUp, Activity, Play, Megaphone, LogIn, AlertTriangle, Plus,
 } from 'lucide-react';
 import { api, tokens } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { money, date, dateTime, relative, percent, monthLabel, titleCase, num } from '../lib/format';
+import { date, dateTime, relative, percent, monthLabel, titleCase, num } from '../lib/format';
 import {
   Badge, Button, Card, CardHeader, ConfirmDialog, Drawer, EmptyState, ErrorState, Field, Input,
   Modal, PageHeader, Select, Stat, StatusBadge, Table, TableSkeleton, TD, TH, THead, TR, Tabs,
   Textarea, useToast, cx, Skeleton,
 } from '../components/ui';
 
-/** S9 — the platform Super Admin console: tenants, plans, coupons, health. */
+/** The platform Super Admin console: tenants, announcements and system health. */
 export default function Admin() {
   const [tab, setTab] = useState('overview');
 
@@ -23,19 +23,19 @@ export default function Admin() {
     <>
       <PageHeader
         title="Platform console"
-        subtitle="Across every tenant — MRR, activation, health and background jobs"
+        subtitle="Across every tenant: activation, health and background jobs"
         tabs={
           <Tabs active={tab} onChange={setTab} tabs={[
             { id: 'overview', label: 'Overview' },
             { id: 'tenants', label: 'Tenants' },
-            { id: 'plans', label: 'Plans & coupons' },
+            { id: 'announcements', label: 'Announcements' },
             { id: 'health', label: 'System health' },
           ]} />
         }
       />
       {tab === 'overview' && <OverviewTab />}
       {tab === 'tenants' && <TenantsTab />}
-      {tab === 'plans' && <PlansTab />}
+      {tab === 'announcements' && <AnnouncementsCard />}
       {tab === 'health' && <HealthTab />}
     </>
   );
@@ -56,25 +56,16 @@ function OverviewTab() {
   return (
     <>
       <div className="grid gap-3 grid-cols-2 lg:grid-cols-4 mb-5">
-        <Stat label="MRR" value={money(data.mrr_minor, { compact: true })} icon={<TrendingUp size={15} />}
-          sub={`ARR ${money(data.arr_minor, { compact: true })}`} />
-        <Stat label="Paying tenants" value={data.subscriptions.active} icon={<Building2 size={15} />}
-          sub={`${data.subscriptions.trial} on trial`} />
-        <Stat label="ARPA" value={money(data.arpa_minor, { compact: true })}
-          sub="Average revenue per account" />
-        <Stat label="Logo churn" value={percent(data.logo_churn_pct)}
-          tone={data.logo_churn_pct < 3 ? 'positive' : 'negative'} sub="This month · target under 3%" />
-        <Stat label="Trial conversion" value={percent(data.trial_conversion_pct)}
-          tone={data.trial_conversion_pct >= 15 ? 'positive' : 'warning'} sub="Target 15%" />
+        <Stat label="Tenants" value={num(data.tenants.total)} icon={<Building2 size={15} />}
+          sub={`${data.tenants.new_this_month} new this month`} />
+        <Stat label="Suspended" value={data.tenants.suspended} tone={data.tenants.suspended ? 'warning' : 'neutral'} icon={<AlertTriangle size={15} />} />
         <Stat label="Activation" value={percent(data.activation_pct)}
           sub="Tenants with 3+ clients created" />
         <Stat label="Total users" value={num(data.total_users)} />
-        <Stat label="Past due" value={data.subscriptions.past_due}
-          tone={data.subscriptions.past_due ? 'negative' : 'neutral'} icon={<AlertTriangle size={15} />} />
       </div>
 
       <div className="grid gap-5 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
+        <Card className="lg:col-span-3">
           <CardHeader title="Tenant signups" subtitle="Last six months" icon={<TrendingUp size={16} />} />
           <div className="p-4">
             <ResponsiveContainer width="100%" height={230}>
@@ -94,27 +85,6 @@ function OverviewTab() {
               </AreaChart>
             </ResponsiveContainer>
           </div>
-        </Card>
-
-        <Card>
-          <CardHeader title="Revenue by plan band" />
-          <Table>
-            <THead>
-              <tr><TH>Plan</TH><TH align="right" width="70px">Active</TH><TH align="right" width="100px">MRR</TH></tr>
-            </THead>
-            <tbody>
-              {data.by_plan.map((p: any) => (
-                <TR key={p.plan}>
-                  <TD>
-                    <span className="font-medium text-ink">{p.name}</span>
-                    <span className="block text-[11.5px] text-subtle">{p.trial} on trial</span>
-                  </TD>
-                  <TD align="right"><span className="tabular">{p.active}</span></TD>
-                  <TD align="right" className="font-medium">{money(p.mrr_minor, { compact: true })}</TD>
-                </TR>
-              ))}
-            </tbody>
-          </Table>
         </Card>
       </div>
     </>
@@ -138,8 +108,7 @@ function TenantsTab() {
           <THead>
             <tr>
               <TH>Tenant</TH>
-              <TH width="120px">Plan</TH>
-              <TH width="120px">Subscription</TH>
+              <TH width="110px">Status</TH>
               <TH align="right" width="90px">Users</TH>
               <TH align="right" width="90px">Clients</TH>
               <TH width="130px">Last activity</TH>
@@ -153,13 +122,9 @@ function TenantsTab() {
                   <span className="block font-medium text-ink">{t.name}</span>
                   <span className="mono block text-[11.5px] text-subtle">{t.slug}</span>
                 </TD>
-                <TD><Badge tone="neutral">{t.plan_name || '—'}</Badge></TD>
-                <TD><StatusBadge status={t.subscription_status} /></TD>
+                <TD><StatusBadge status={t.status} /></TD>
                 <TD align="right">
-                  <span className={cx('tabular', t.over_band && 'text-[var(--warning)] font-medium')}>
-                    {t.usage.users}
-                  </span>
-                  {t.band_max_users && <span className="text-subtle">/{t.band_max_users}</span>}
+                  <span className="tabular">{t.usage.users}</span>
                 </TD>
                 <TD align="right"><span className="tabular">{t.usage.clients}</span></TD>
                 <TD>
@@ -201,11 +166,6 @@ function TenantDrawer({ id, onClose }: { id: string; onClose: () => void }) {
     onError: (e: any) => toast.error(e.message),
   });
 
-  const setFlag = useMutation({
-    mutationFn: ({ key, enabled }: { key: string; enabled: boolean }) =>
-      api.put(`/admin/tenants/${id}/flags`, { flag_key: key, enabled }),
-    onSuccess: () => { toast.success('Feature flag updated.'); qc.invalidateQueries({ queryKey: ['admin-tenant', id] }); },
-  });
 
   if (isLoading || !t) {
     return <Drawer open onClose={onClose} title="Loading…"><div className="p-4"><TableSkeleton rows={5} cols={2} /></div></Drawer>;
@@ -219,7 +179,6 @@ function TenantDrawer({ id, onClose }: { id: string; onClose: () => void }) {
         subtitle={
           <span className="flex flex-wrap items-center gap-2">
             <StatusBadge status={t.status} />
-            <Badge tone="neutral">{t.subscription?.plan_name}</Badge>
             <span className="mono text-subtle">{t.slug}</span>
           </span>
         }
@@ -242,8 +201,6 @@ function TenantDrawer({ id, onClose }: { id: string; onClose: () => void }) {
             <Detail label="Timezone" value={t.timezone} />
             <Detail label="Currency" value={t.currency} />
             <Detail label="GSTIN" value={t.gstin} />
-            <Detail label="Subscription" value={titleCase(t.subscription?.status)} />
-            <Detail label="Period ends" value={t.subscription?.current_period_end ? date(t.subscription.current_period_end) : '—'} />
           </dl>
 
           <div>
@@ -266,26 +223,6 @@ function TenantDrawer({ id, onClose }: { id: string; onClose: () => void }) {
             </Table>
           </div>
 
-          <div>
-            <p className="label-cap mb-2">Feature flag overrides</p>
-            <p className="text-[12.5px] text-subtle mb-2.5">
-              Overrides sit on top of the plan matrix — use them for pilots and support fixes.
-            </p>
-            <div className="space-y-1.5">
-              {['custom_roles', 'client_portal', 'report_builder', 'api_access', 'white_label_reports'].map((key) => {
-                const flag = t.feature_flags?.find((f: any) => f.flag_key === key);
-                return (
-                  <label key={key} className="flex items-center gap-2.5 text-[13px] text-ink cursor-pointer">
-                    <input type="checkbox" checked={!!flag?.enabled}
-                      onChange={(e) => setFlag.mutate({ key, enabled: e.target.checked })}
-                      className="h-4 w-4 rounded border-line-strong cursor-pointer accent-[var(--brand)]" />
-                    <span className="capitalize">{key.replace(/_/g, ' ')}</span>
-                    {flag && <Badge tone="brand">override</Badge>}
-                  </label>
-                );
-              })}
-            </div>
-          </div>
 
           <div>
             <p className="label-cap mb-2">Recent activity</p>
@@ -374,144 +311,7 @@ function ImpersonateModal({ tenantId, tenantName, onClose }: {
   );
 }
 
-/* ================================================================= PLANS */
-function PlansTab() {
-  const qc = useQueryClient();
-  const toast = useToast();
-  const [couponOpen, setCouponOpen] = useState(false);
-
-  const plans = useQuery({ queryKey: ['admin-plans'], queryFn: () => api.get('/admin/plans').then((r) => r.data) });
-  const coupons = useQuery({ queryKey: ['admin-coupons'], queryFn: () => api.get('/admin/coupons').then((r) => r.data) });
-
-  const deactivate = useMutation({
-    mutationFn: (id: string) => api.del(`/admin/coupons/${id}`),
-    onSuccess: () => { toast.success('Coupon deactivated.'); qc.invalidateQueries({ queryKey: ['admin-coupons'] }); },
-  });
-
-  return (
-    <div className="grid gap-5 lg:grid-cols-2">
-      <Card>
-        <CardHeader title="Plans" subtitle="Flat rate by agency-size band" />
-        {plans.isLoading ? <TableSkeleton cols={4} /> : (
-          <Table>
-            <THead>
-              <tr><TH>Plan</TH><TH width="110px">Band</TH><TH align="right" width="110px">Monthly</TH><TH align="right" width="110px">Yearly</TH></tr>
-            </THead>
-            <tbody>
-              {plans.data?.map((p: any) => (
-                <TR key={p.id}>
-                  <TD>
-                    <span className="font-medium text-ink">{p.name}</span>
-                    <span className="mono block text-[11.5px] text-subtle">{p.code}</span>
-                  </TD>
-                  <TD><span className="text-muted text-[13px]">{p.band_min_users}–{p.band_max_users}</span></TD>
-                  <TD align="right">{money(p.price_monthly_minor)}</TD>
-                  <TD align="right">{money(p.price_yearly_minor)}</TD>
-                </TR>
-              ))}
-            </tbody>
-          </Table>
-        )}
-      </Card>
-
-      <Card>
-        <CardHeader title="Coupons" icon={<Ticket size={16} />}
-          action={<Button size="sm" icon={<Plus size={14} />} onClick={() => setCouponOpen(true)}>New coupon</Button>} />
-        {coupons.isLoading ? <TableSkeleton cols={4} />
-          : !coupons.data?.length ? <EmptyState compact title="No coupons" />
-            : (
-              <Table>
-                <THead>
-                  <tr><TH width="140px">Code</TH><TH>Offer</TH><TH width="110px">Redeemed</TH><TH width="90px">Status</TH></tr>
-                </THead>
-                <tbody>
-                  {coupons.data.map((c: any) => (
-                    <TR key={c.id}>
-                      <TD mono className="font-medium">{c.code}</TD>
-                      <TD>
-                        <span className="text-muted text-[13px]">
-                          {c.kind === 'percent' ? `${c.value}% off`
-                            : c.kind === 'amount' ? `${money(c.value)} off`
-                              : `${c.value} months free`}
-                        </span>
-                      </TD>
-                      <TD>
-                        <span className="tabular text-muted text-[13px]">
-                          {c.redeemed}{c.max_redemptions ? ` / ${c.max_redemptions}` : ''}
-                        </span>
-                      </TD>
-                      <TD>
-                        {c.active ? (
-                          <button onClick={() => deactivate.mutate(c.id)}
-                            className="text-[12px] text-[var(--brand)] hover:underline cursor-pointer">
-                            Deactivate
-                          </button>
-                        ) : <Badge tone="neutral">inactive</Badge>}
-                      </TD>
-                    </TR>
-                  ))}
-                </tbody>
-              </Table>
-            )}
-      </Card>
-
-      <AnnouncementsCard />
-
-      {couponOpen && <CouponModal onClose={() => setCouponOpen(false)} />}
-    </div>
-  );
-}
-
-function CouponModal({ onClose }: { onClose: () => void }) {
-  const qc = useQueryClient();
-  const toast = useToast();
-  const [form, setForm] = useState({ code: '', kind: 'percent', value: '20', max_redemptions: '100', duration_months: '3' });
-
-  const create = useMutation({
-    mutationFn: () => api.post('/admin/coupons', {
-      code: form.code.trim().toUpperCase(),
-      kind: form.kind,
-      value: Number(form.value),
-      max_redemptions: form.max_redemptions ? Number(form.max_redemptions) : undefined,
-      duration_months: form.kind === 'free_months' ? Number(form.duration_months) : undefined,
-    }),
-    onSuccess: () => { toast.success('Coupon created.'); qc.invalidateQueries({ queryKey: ['admin-coupons'] }); onClose(); },
-    onError: (e: any) => toast.error(e.message),
-  });
-
-  return (
-    <Modal open onClose={onClose} title="Create a coupon" size="sm"
-      footer={
-        <>
-          <Button onClick={onClose}>Cancel</Button>
-          <Button variant="primary" loading={create.isPending} disabled={form.code.trim().length < 3}
-            onClick={() => create.mutate()}>Create</Button>
-        </>
-      }>
-      <div className="space-y-4">
-        <Field label="Code" required>
-          <Input value={form.code} onChange={(e) => setForm((f) => ({ ...f, code: e.target.value.toUpperCase() }))}
-            className="mono" placeholder="LAUNCH3" autoFocus />
-        </Field>
-        <Field label="Type">
-          <Select value={form.kind} onChange={(e) => setForm((f) => ({ ...f, kind: e.target.value }))}>
-            <option value="percent">Percentage off</option>
-            <option value="amount">Fixed amount off</option>
-            <option value="free_months">Free months</option>
-          </Select>
-        </Field>
-        <Field label={form.kind === 'percent' ? 'Percentage' : form.kind === 'amount' ? 'Amount (paise)' : 'Number of months'} required>
-          <Input type="number" min={1} value={form.value} onChange={(e) => setForm((f) => ({ ...f, value: e.target.value }))} />
-        </Field>
-        <Field label="Maximum redemptions">
-          <Input type="number" min={1} value={form.max_redemptions}
-            onChange={(e) => setForm((f) => ({ ...f, max_redemptions: e.target.value }))} />
-        </Field>
-      </div>
-    </Modal>
-  );
-}
-
+/* ========================================================= ANNOUNCEMENTS */
 function AnnouncementsCard() {
   const qc = useQueryClient();
   const toast = useToast();
