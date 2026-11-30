@@ -11,8 +11,8 @@ const BLUE_TOP = '#3B82F6';
 const BLUE_BOTTOM = '#1D5FD6';
 
 /** The mark alone. `size` is its height; it is a little wider than tall. */
-export function Logo({ size = 40, className, alt = 'TeamBridge' }: {
-  size?: number; className?: string; alt?: string;
+export function Logo({ size = 40, className, alt = 'TeamBridge', white }: {
+  size?: number; className?: string; alt?: string; white?: boolean;
 }) {
   const id = `tb-${size}`;
   return (
@@ -27,7 +27,7 @@ export function Logo({ size = 40, className, alt = 'TeamBridge' }: {
           <stop offset="100%" stopColor={BLUE_BOTTOM} />
         </linearGradient>
       </defs>
-      <g fill="none" stroke={`url(#${id})`} strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round">
+      <g fill="none" stroke={white ? '#ffffff' : `url(#${id})`} strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round">
         {/* two heads */}
         <circle cx="11.5" cy="7.5" r="4.6" />
         <circle cx="28.5" cy="7.5" r="4.6" />
@@ -69,7 +69,7 @@ export function Wordmark({ size = 34, variant = 'brand', tagline, className }: {
   const taglineColor = onDark ? 'text-white/60' : 'text-subtle';
   return (
     <div className={`flex items-center gap-2.5 ${className || ''}`}>
-      <Logo size={size} alt="" />
+      <Logo size={size} alt="" white={onDark} />
       <div className="leading-tight">
         <p className={`font-semibold tracking-[-0.02em] ${nameColor}`} style={{ fontSize: Math.round(size * 0.62) }}>TeamBridge</p>
         {tagline && <p className={`mt-0.5 ${taglineColor}`} style={{ fontSize: Math.round(size * 0.36) }}>{tagline}</p>}

@@ -23,13 +23,6 @@ export interface Tenant {
   phone?: string; email?: string; settings: Record<string, any>;
 }
 
-export interface Subscription {
-  status: string; plan_code: string; plan_name: string; billing_cycle: string;
-  trial_ends_at?: string; current_period_end?: string;
-  features: Record<string, boolean>; limits: Record<string, number | null>;
-  band_max_users: number;
-}
-
 type Permissions = Record<string, string[]>;
 
 interface Session {
@@ -39,7 +32,6 @@ interface Session {
   /** Areas the owner opened to this person on top of their role. */
   extra_modules?: string[];
   tenant: Tenant | null;
-  subscription: Subscription | null;
   permissions: Permissions;
 }
 
@@ -50,7 +42,6 @@ interface AuthValue extends Partial<Session> {
   signOut: () => void;
   refresh: () => Promise<void>;
   can: (module: string, action: string) => boolean;
-  hasFeature: (flag: string) => boolean;
 }
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -157,10 +148,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!session) return false;
       if (session.user.role === 'super_admin') return true;
       return !!session.permissions?.[module]?.includes(action);
-    },
-
-    hasFeature(flag) {
-      return !!session?.subscription?.features?.[flag];
     },
   }), [session, loading]);
 

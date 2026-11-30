@@ -1042,26 +1042,27 @@ router.delete('/holidays/:id', requires('hr_attendance', 'approve'), async (req,
  * work. And a future working day with nothing on it is left blank rather than
  * called absent - nobody is absent from a day that has not happened.
  */
-router.get('/attendance/register', requires('hr_attendance', 'view'), async (req, res) => {
-  const { tenantId } = req.auth;
-  const month = /^\d{4}-\d{2}$/.test(String(req.query.month || '')) ? String(req.query.month) : monthIso();
+/**
+ * The month's attendance register: one row per person, one cell per day, and
+ * each person's totals. Shared by the register screen and payroll, so the days
+ * a payslip pays for are exactly the days the register shows.
+ * opts: selfId, user_id, user_ids, service_line_id, manager_id, status (comma list).
+ */
+export async function buildRegister(tenantId, month, opts = {}) {
   const from = startOfMonth(month).slice(0, 10);
   const to = endOfMonth(month).slice(0, 10);
   const today = await workDayFor(tenantId);
 
-  // A manager is an employee too: `self=1` asks for their own row only, the
-  // same register everybody without approval rights sees.
-  const scopeToSelf = ['1', 'true'].includes(String(req.query.self))
-    || !await can(req.auth, 'hr_attendance', 'approve');
   // The owner and the HR / Finance management logins are not rows on the register.
   const filters = ["tenant_id = ?", 'deleted_at IS NULL', `role NOT IN (${NO_ATTENDANCE_SQL})`];
   const params = [tenantId];
-  if (scopeToSelf) { filters.push('id = ?'); params.push(req.auth.userId); }
+  if (opts.selfId) { filters.push('id = ?'); params.push(opts.selfId); }
+  if (opts.user_ids?.length) { filters.push(`id IN (${opts.user_ids.map(() => '?').join(',')})`); params.push(...opts.user_ids); }
   // HR filters the register the way they think about it: one person, or one
   // team, or one service line.
-  if (req.query.user_id) { filters.push('id = ?'); params.push(String(req.query.user_id)); }
-  if (req.query.service_line_id) { filters.push('service_line_id = ?'); params.push(String(req.query.service_line_id)); }
-  if (req.query.manager_id) { filters.push('(manager_id = ? OR id = ?)'); params.push(String(req.query.manager_id), String(req.query.manager_id)); }
+  if (opts.user_id) { filters.push('id = ?'); params.push(String(opts.user_id)); }
+  if (opts.service_line_id) { filters.push('service_line_id = ?'); params.push(String(opts.service_line_id)); }
+  if (opts.manager_id) { filters.push('(manager_id = ? OR id = ?)'); params.push(String(opts.manager_id), String(opts.manager_id)); }
 
   const users = await all(
     `SELECT id, name, avatar_url, designation, role, service_line_id, manager_id,
@@ -1115,7 +1116,7 @@ router.get('/attendance/register', requires('hr_attendance', 'view'), async (req
 
   // A day only counts as one somebody was meant to work.
   const workingDayCount = days.filter((d) => !d.week_off && !d.holiday).length;
-  const statusFilter = req.query.status ? String(req.query.status).split(',') : null;
+  const statusFilter = opts.status ? String(opts.status).split(',') : null;
 
   const rows = users.map((u) => {
     const mine = records.filter((r) => r.user_id === u.id);
@@ -1212,7 +1213,7 @@ router.get('/attendance/register', requires('hr_attendance', 'view'), async (req
     return a;
   }, {});
 
-  return ok(res, {
+  return {
     month,
     days,
     working_days: workingDayCount,
@@ -1220,7 +1221,20 @@ router.get('/attendance/register', requires('hr_attendance', 'view'), async (req
     holidays,
     rows,
     totals: { ...totals, employees: rows.length, working_days: workingDayCount },
-  });
+  };
+}
+
+router.get('/attendance/register', requires('hr_attendance', 'view'), async (req, res) => {
+  const month = /^\d{4}-\d{2}$/.test(String(req.query.month || '')) ? String(req.query.month) : monthIso();
+  // A manager is an employee too: `self=1` asks for their own row only, the
+  // same register everybody without approval rights sees.
+  const scopeToSelf = ['1', 'true'].includes(String(req.query.self))
+    || !await can(req.auth, 'hr_attendance', 'approve');
+  return ok(res, await buildRegister(req.auth.tenantId, month, {
+    selfId: scopeToSelf ? req.auth.userId : null,
+    user_id: req.query.user_id, service_line_id: req.query.service_line_id,
+    manager_id: req.query.manager_id, status: req.query.status,
+  }));
 });
 
 router.get('/attendance/export', requires('hr_attendance', 'export'), async (req, res) => {

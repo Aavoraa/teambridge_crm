@@ -62,7 +62,7 @@ function Figure({ icon, hue, label, value, delta, deltaSuffix = '%', sub, to }: 
         {icon}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="whitespace-nowrap text-[14px] text-subtle">{label}</p>
+        <p className="text-[14px] leading-snug text-subtle">{label}</p>
         <p className="mt-1 whitespace-nowrap text-[27px] leading-8 font-semibold tracking-[-0.03em] text-ink tabular">{value}</p>
         {delta != null ? <Delta value={delta} suffix={deltaSuffix} className="mt-2 whitespace-nowrap text-[12.5px]" />
           : sub ? <p className="mt-2 text-[12.5px] leading-snug text-subtle">{sub}</p> : null}
@@ -93,12 +93,11 @@ function AnalyticsCard({ a, loading }: { a: any; loading: boolean }) {
   ].filter(Boolean);
   return (
     <Card className="px-6 pt-5 pb-6">
-      <h2 className="text-[19px] font-semibold tracking-[-0.02em] text-ink">Overview Analytics</h2>
-      {loading ? <div className="mt-5 grid grid-cols-2 gap-4 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-20" />)}</div> : (
-        <div className={cx('mt-5 grid grid-cols-1 gap-y-6 sm:grid-cols-2', figures.length >= 4 ? 'lg:grid-cols-4' : figures.length === 3 ? 'lg:grid-cols-3' : '')}>
-          {figures.map((f, i) => (
-            <div key={i} className={cx('min-w-0 lg:px-4 2xl:px-6', i > 0 && 'lg:border-l lg:border-line', i === 0 && 'lg:pl-0')}>{f}</div>
-          ))}
+      <h2 className="text-[19px] font-semibold tracking-[-0.02em] text-ink">Business at a glance</h2>
+      {/* Two by two until there is room for four side by side: the card shares its row with the funnel. */}
+      {loading ? <div className="mt-5 grid grid-cols-2 gap-4 min-[1680px]:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-20" />)}</div> : (
+        <div className={cx('mt-5 grid grid-cols-1 gap-x-8 gap-y-6 sm:max-[1679px]:grid-cols-2', figures.length >= 4 ? 'min-[1680px]:grid-cols-4' : figures.length === 3 ? 'min-[1680px]:grid-cols-3' : 'min-[1680px]:grid-cols-2')}>
+          {figures.map((f, i) => <div key={i} className="min-w-0">{f}</div>)}
         </div>
       )}
       <p className="mt-5 text-[12px] text-subtle">Last 30 days compared with the 30 days before.</p>
@@ -114,7 +113,7 @@ function PersonalCard({ c }: { c: any }) {
       <div className="mt-5 grid grid-cols-1 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
         {[
           <Figure key="o" icon={<AlertTriangle size={19} strokeWidth={2.2} />} hue={c.overdue ? 'var(--negative)' : GREEN} label="Overdue"
-            value={c.overdue ?? 0} sub={c.overdue ? 'needs attention now' : 'nothing overdue'} to="/action-items?overdue=true" />,
+            value={c.overdue ?? 0} sub={c.overdue ? 'needs attention now' : 'all clear'} to="/action-items?overdue=true" />,
           <Figure key="d" icon={<Clock size={19} strokeWidth={2.2} />} hue={GREEN} label="Due today" value={c.due_today ?? 0} sub="tasks" to="/action-items" />,
           <Figure key="p" icon={<ListChecks size={19} strokeWidth={2.2} />} hue={ORANGE} label="In progress" value={c.in_progress ?? 0} sub="tasks" to="/action-items?status=in_progress" />,
           <Figure key="u" icon={<PencilLine size={19} strokeWidth={2.2} />} hue={BLUE} label="Needs update" value={c.needs_update ?? 0}
@@ -206,7 +205,7 @@ function FunnelCard({ f, loading }: { f: any; loading: boolean }) {
   const top = f?.steps?.[0]?.value || 0;
   return (
     <Card className="flex flex-col px-6 pt-5 pb-6">
-      <h2 className="text-[19px] font-semibold tracking-[-0.02em] text-ink">Sales Funnel</h2>
+      <h2 className="text-[19px] font-semibold tracking-[-0.02em] text-ink">Sales funnel</h2>
       <p className="mt-1 text-[14px] text-subtle">Conversion at each stage</p>
       {loading ? <Skeleton className="mt-6 h-64" /> : !top ? (
         <p className="mt-6 text-[13.5px] text-subtle">No leads in the last 12 months.</p>
@@ -258,11 +257,15 @@ function RecentActivity() {
     queryFn: () => api.get<any>('/notifications', { limit: 5 }),
   });
   const items: any[] = (q.data as any)?.data || [];
+  // Older escalations were titled "Escalation L1: …", an internal code.
+  const titleOf = (t: string) => String(t || '').replace(/^Escalation L\d+:\s*/, 'Escalated to you: ');
+  // A second line that only repeats the title says nothing new.
+  const adds = (title: string, body?: string) => !!body && !body.startsWith(title.split(' · ')[0]);
   return (
     <Card className="px-6 pt-5 pb-3">
       <div className="flex items-center justify-between">
-        <h2 className="text-[19px] font-semibold tracking-[-0.02em] text-ink">Recent Activity</h2>
-        <Link to="/notifications" className="inline-flex items-center gap-1.5 text-[14.5px] text-[var(--info)] hover:underline">View All <ArrowRight size={15} /></Link>
+        <h2 className="text-[19px] font-semibold tracking-[-0.02em] text-ink">Recent activity</h2>
+        <Link to="/notifications" className="inline-flex items-center gap-1.5 text-[14.5px] text-[var(--info)] hover:underline">View all <ArrowRight size={15} /></Link>
       </div>
       {q.isLoading ? <Skeleton className="mt-5 h-40" /> : !items.length ? (
         <p className="py-8 text-[13.5px] text-subtle">Nothing yet. Assignments, approvals and payments show up here.</p>
@@ -275,8 +278,8 @@ function RecentActivity() {
                 <Link to={n.link || '/notifications'} className="-mx-3 flex items-center gap-3.5 rounded-xl px-3 py-3 hover:bg-sunken/70 transition-colors">
                   <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full" style={{ background: `color-mix(in srgb, ${hue} 13%, transparent)`, color: hue }}>{icon}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[15px] text-ink">{n.title}</span>
-                    {n.body && <span className="block truncate text-[13.5px] text-subtle">{n.body}</span>}
+                    <span className="block truncate text-[15px] text-ink" title={titleOf(n.title)}>{titleOf(n.title)}</span>
+                    {adds(n.title, n.body) && <span className="block truncate text-[13.5px] text-subtle">{n.body}</span>}
                   </span>
                   <span className="shrink-0 text-[13px] text-subtle">{relative(n.created_at)}</span>
                   <span className={cx('h-2.5 w-2.5 shrink-0 rounded-full', n.read_at ? 'bg-[var(--border-strong)]' : 'bg-[var(--brand-vivid)]')}
@@ -312,7 +315,7 @@ function UpcomingSchedule({ home }: { home: any }) {
     <Card className="px-6 pt-5 pb-4">
       <div className="flex items-center gap-3">
         <span className="grid h-8 w-8 place-items-center rounded-lg text-[var(--info)]"><CalendarCheck size={22} strokeWidth={2} /></span>
-        <h2 className="text-[19px] font-semibold tracking-[-0.02em] text-ink">Upcoming Schedule</h2>
+        <h2 className="text-[19px] font-semibold tracking-[-0.02em] text-ink">Upcoming schedule</h2>
         {can('meetings', 'view') && (
           <Link to="/calendar" className="ml-auto inline-flex items-center gap-1.5 text-[14.5px] text-[var(--info)] hover:underline">View Calendar <ArrowRight size={15} /></Link>
         )}

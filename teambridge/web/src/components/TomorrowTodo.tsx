@@ -18,12 +18,12 @@ import {
  * (who may edit, what is late, who reviews); these screens only show it.
  */
 
-type Tone = 'neutral' | 'brand' | 'positive' | 'negative' | 'warning' | 'accent' | 'info';
+type Tone = 'neutral' | 'brand' | 'positive' | 'negative' | 'warning' | 'accent' | 'info' | 'violet';
 
 export const PLAN_STATUS: Record<string, { label: string; tone: Tone }> = {
-  DRAFT: { label: 'Draft', tone: 'neutral' },
+  DRAFT: { label: 'Draft', tone: 'violet' },
   SUBMITTED: { label: 'Submitted', tone: 'brand' },
-  UNDER_REVIEW: { label: 'Under review', tone: 'info' },
+  UNDER_REVIEW: { label: 'Under review', tone: 'violet' },
   APPROVED: { label: 'Approved', tone: 'positive' },
   CHANGES_REQUESTED: { label: 'Changes requested', tone: 'warning' },
   LATE: { label: 'Submitted late', tone: 'warning' },
@@ -206,7 +206,7 @@ const touched = (t: TaskRow) => !!(t.task.trim() || t.notes.trim() || t.project_
 const FILED = ['SUBMITTED', 'LATE', 'UNDER_REVIEW', 'APPROVED'];
 
 export function PlanStatus({ status }: { status?: string | null }) {
-  if (!status) return <Badge tone="neutral" dot>Not submitted</Badge>;
+  if (!status) return <Badge tone="warning" dot>Not submitted</Badge>;
   const s = PLAN_STATUS[status] || { label: status, tone: 'neutral' as Tone };
   return <Badge tone={s.tone} dot>{s.label}</Badge>;
 }

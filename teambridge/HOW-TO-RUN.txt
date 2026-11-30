@@ -64,7 +64,7 @@
      platform@demoagency.test   /   Platform@2026
 
  Sign in as different roles to see access control working - an employee has no
- Invoices or Billing in the sidebar at all, and the API refuses those routes
+ Invoices or Payroll runs in the sidebar at all, and the API refuses those routes
  even if you type the URL directly.
 
  FORGOT THE PASSWORD?
@@ -218,8 +218,6 @@
      JWT_ACCESS_SECRET       CHANGE BOTH OF THESE BEFORE DEPLOYING
      JWT_REFRESH_SECRET
      EMAIL_PROVIDER          log (default) | smtp
-     RAZORPAY_KEY_ID         Subscription billing (India)
-     STRIPE_SECRET_KEY       Subscription billing (international)
      JOBS_ENABLED            false to stop the background job runner
 
  About the "log" provider: with the default, email messages are

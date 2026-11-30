@@ -3,9 +3,9 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   House, SquareCheckBig, Users2, FileText, Receipt, Wallet, BookOpenCheck, BarChart3, Settings, Bell, Menu, X, LogOut,
-  Search, ShieldCheck, ChevronDown, CreditCard, Clock, AlertTriangle, Target, CheckCircle2, FolderKanban,
+  Search, ShieldCheck, ChevronDown, Clock, AlertTriangle, Target, CheckCircle2, FolderKanban,
   Megaphone, MessagesSquare, Contact, FileSpreadsheet, History, Send, Landmark, ClipboardList, CalendarDays, ListChecks, Building2, UserRound, MessageSquare,
-  SquareUser, Presentation, LayoutDashboard, FolderOpen,
+  SquareUser, Presentation, LayoutDashboard, FolderOpen, PanelLeftClose, PanelLeftOpen,
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { PushBanner, PushToggle, usePushMessages } from './PushControls';
@@ -16,6 +16,9 @@ import { applyStatusBarTheme } from '../lib/native';
 import { Avatar, Badge, cx, EmptyState } from './ui';
 import { relative } from '../lib/format';
 import TodoReminders from './TodoReminders';
+
+/** The search shortcut's modifier as the person's keyboard labels it. */
+const SHORTCUT_KEY = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent) ? '⌘' : 'Ctrl';
 
 /* ------------------------------------------------------------------ theme */
 /**
@@ -100,8 +103,9 @@ const NAV: NavGroup[] = [
   },
   {
     label: 'HR', icon: Users2, children: [
-      { to: '/hr', label: 'HR & attendance', icon: Building2, module: 'hr_attendance', badge: 'approvals' },
+      { to: '/hr', label: 'People', icon: Building2, module: 'hr_attendance', badge: 'approvals' },
       { to: '/team', label: 'Team', icon: Users2, module: 'employees' },
+      { to: '/payroll', label: 'Payroll & payslips', icon: Receipt },
     ],
   },
   {
@@ -121,7 +125,6 @@ const NAV: NavGroup[] = [
   {
     label: 'Settings', icon: Settings, children: [
       { to: '/settings', label: 'Workspace settings', icon: Settings, module: 'settings' },
-      { to: '/billing', label: 'Billing & plan', icon: CreditCard, module: 'billing' },
       { to: '/profile', label: 'My profile', icon: UserRound },
       { to: '/admin', label: 'Platform console', icon: ShieldCheck, superAdmin: true },
     ],
@@ -147,11 +150,15 @@ export default function Layout() {
   const { signOut } = useAuth();
   useTheme();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  // On a wide screen the sidebar can be put away; the choice is kept on this device.
+  const [collapsed, setCollapsed] = useState(() => store.get('tb.sidebar') === 'hidden');
+  useEffect(() => { store.set('tb.sidebar', collapsed ? 'hidden' : 'shown'); }, [collapsed]);
   usePushMessages();
 
   return (
     <div className="min-h-full flex bg-surface">
-      <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)}
+        collapsed={collapsed} onCollapse={() => setCollapsed(true)} onExpand={() => setCollapsed(false)} />
 
       {/* ------------------------------------------------------------- main */}
       <div className="flex-1 min-w-0 flex flex-col">
@@ -171,9 +178,13 @@ export default function Layout() {
  * on a narrow one; the phone shell (/m) passes `drawerOnly` so it stays a drawer
  * at every width, since that shell has no room reserved for a column.
  */
-export function Sidebar({ open: drawerOpen, onClose, drawerOnly }: {
+export function Sidebar({ open: drawerOpen, onClose, drawerOnly, collapsed, onCollapse, onExpand }: {
   open: boolean; onClose: () => void; drawerOnly?: boolean;
+  /** On a wide screen, shrink to a strip of icons (the drawer on a narrow one is unaffected). */
+  collapsed?: boolean; onCollapse?: () => void; onExpand?: () => void;
 }) {
+  const rail = !drawerOnly && !!collapsed;
+  const railNow = () => rail && window.matchMedia('(min-width: 1024px)').matches;
   const { user, can, signOut, on_marketing_project: onMarketing, extra_modules: extraModulesRaw } = useAuth() as ReturnType<typeof useAuth>
     & { on_marketing_project?: boolean; extra_modules?: string[] };
   const extraModules = extraModulesRaw || [];
@@ -253,16 +264,24 @@ export function Sidebar({ open: drawerOpen, onClose, drawerOnly }: {
       )}
 
       <aside className={cx(
-        'fixed inset-y-0 left-0 z-40 w-[264px] shrink-0 border-r border-line bg-raised',
+        'sidebar-blue fixed inset-y-0 left-0 z-40 w-[264px] shrink-0',
         'flex flex-col transition-transform duration-200 no-print',
         !drawerOnly && 'lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen',
+        rail && 'is-rail',
         drawerOpen ? 'translate-x-0' : '-translate-x-full',
       )}>
         <div className="flex items-center justify-between px-7 h-[84px] shrink-0">
-          <Link to={phoneShell ? '/m' : '/'} aria-label="TeamBridge home" onClick={onClose}><Wordmark size={34} /></Link>
+          <Link to={phoneShell ? '/m' : '/'} aria-label="TeamBridge home" onClick={onClose}><Wordmark size={34} className="sidebar-wordmark" /></Link>
           <button className={cx('text-subtle hover:text-ink cursor-pointer', !drawerOnly && 'lg:hidden')} onClick={onClose} aria-label="Close menu">
             <X size={20} />
           </button>
+          {!drawerOnly && onCollapse && onExpand && (
+            <button type="button" onClick={rail ? onExpand : onCollapse}
+              aria-label={rail ? 'Expand sidebar' : 'Collapse sidebar'} title={rail ? 'Expand sidebar' : 'Collapse sidebar'}
+              className="sidebar-toggle hidden lg:grid h-9 w-9 -mr-2 place-items-center rounded-lg text-subtle hover:text-ink hover:bg-sunken transition-colors cursor-pointer">
+              {rail ? <PanelLeftOpen size={19} strokeWidth={1.8} /> : <PanelLeftClose size={19} strokeWidth={1.8} />}
+            </button>
+          )}
         </div>
 
         <nav className="flex-1 overflow-y-auto px-4 pb-4" aria-label="Main">
@@ -294,10 +313,13 @@ export function Sidebar({ open: drawerOpen, onClose, drawerOnly }: {
               const total = items.reduce((a, i) => a + badgeFor(i.badge), 0);
               return (
                 <li key={group.label}>
-                  <button type="button" onClick={() => setOpen((o) => ({ ...o, [group.label]: !isOpen }))} aria-expanded={isOpen}
+                  <button type="button" title={group.label} onClick={() => {
+                      if (railNow()) { onExpand?.(); setOpen((o) => ({ ...o, [group.label]: true })); return; }
+                      setOpen((o) => ({ ...o, [group.label]: !isOpen }));
+                    }} aria-expanded={isOpen}
                     className={cx(
                       'flex w-full items-center gap-3.5 rounded-xl px-4 py-2.5 text-[15px] transition-colors duration-150 cursor-pointer',
-                      current && !isOpen ? 'bg-brand-soft text-[var(--brand)] font-medium' : current ? 'text-[var(--brand)] font-medium' : 'text-muted hover:bg-sunken hover:text-ink',
+                      current && !isOpen ? 'bg-brand-soft text-[var(--brand)] font-medium' : current ? 'text-ink font-semibold' : 'text-muted hover:bg-sunken hover:text-ink',
                     )}>
                     <group.icon size={20} strokeWidth={1.8} className="shrink-0" />
                     <span className="flex-1 truncate text-left">{group.label}</span>
@@ -347,7 +369,7 @@ function NavRow({ to, icon: Icon, label, active, count, urgent }: {
   to: string; icon: any; label: string; active: boolean; count: number; urgent?: boolean;
 }) {
   return (
-    <Link to={to} aria-current={active ? 'page' : undefined}
+    <Link to={to} aria-current={active ? 'page' : undefined} title={label}
       className={cx('flex items-center gap-3.5 rounded-xl px-4 py-2.5 text-[15px] transition-colors duration-150',
         active ? 'bg-brand-soft text-[var(--brand)] font-medium' : 'text-muted hover:bg-sunken hover:text-ink')}>
       <Icon size={20} strokeWidth={active ? 2.1 : 1.8} className="shrink-0" fill={active ? 'currentColor' : 'none'} fillOpacity={active ? 0.14 : 0} />
@@ -369,7 +391,7 @@ function UserCard({ signOut }: { signOut: () => void }) {
     return () => document.removeEventListener('mousedown', onClick);
   }, []);
   return (
-    <div className="relative border-t border-line px-4 py-3.5" ref={ref}>
+    <div className="sidebar-user relative border-t border-line px-4 py-3.5" ref={ref}>
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu"
         className="flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-sunken transition-colors cursor-pointer">
         <Avatar name={user?.name} url={user?.avatar_url} size={36} />
@@ -380,7 +402,7 @@ function UserCard({ signOut }: { signOut: () => void }) {
         <ChevronDown size={16} className={cx('shrink-0 text-subtle transition-transform', open && 'rotate-180')} />
       </button>
       {open && (
-        <div role="menu" className="absolute bottom-full left-4 right-4 mb-2 card p-1.5 shadow-[var(--shadow-lg)] animate-in z-30">
+        <div role="menu" className="sidebar-menu absolute bottom-full left-4 right-4 mb-2 card p-1.5 shadow-[var(--shadow-lg)] animate-in z-30">
           <div className="px-3 py-2 border-b border-line mb-1">
             <p className="text-[13px] text-subtle truncate">{user?.email}</p>
             {tenant && <p className="text-[12px] text-subtle truncate mt-0.5">{tenant.name}</p>}
@@ -423,7 +445,7 @@ function TopBar({ onMenu, signOut }: {
   }, []);
 
   return (
-    <header className="sticky top-0 z-20 flex h-[84px] items-center gap-3 bg-surface/90 backdrop-blur px-4 sm:px-8 no-print">
+    <header className="sticky top-0 z-20 flex h-[84px] items-center gap-3 border-b border-line bg-raised/95 backdrop-blur px-4 sm:px-8 no-print">
       <button onClick={onMenu} aria-label="Open navigation"
         className="lg:hidden text-muted hover:text-ink transition-colors cursor-pointer p-2 -ml-2 rounded-lg">
         <Menu size={22} />
@@ -509,7 +531,7 @@ function GlobalSearch() {
         value={q}
         onChange={(e) => { setQ(e.target.value); setOpen(true); }}
         onFocus={() => setOpen(true)}
-        placeholder="Search anything... (⌘ + K)"
+        placeholder={`Search clients and tasks (${SHORTCUT_KEY} + K)`}
         aria-label="Search clients and tasks"
         className="h-12 w-full rounded-full border border-transparent bg-[color-mix(in_srgb,var(--surface-sunken)_85%,var(--border))] pl-12 pr-5 text-[14.5px] text-ink
                    placeholder:text-subtle transition-[background-color,border-color,box-shadow] duration-150 focus:outline-none focus:bg-raised focus:border-line-strong focus:shadow-[var(--shadow-md)]"
@@ -604,7 +626,7 @@ function NotificationBell({ open, setOpen }: { open: boolean; setOpen: (v: boole
         className="relative grid h-10 w-10 place-items-center rounded-full text-ink hover:bg-sunken transition-colors duration-150 cursor-pointer">
         <Bell size={22} strokeWidth={1.8} />
         {/* The design's red dot; the number is in the label for screen readers and in the panel. */}
-        {unread > 0 && <span className="absolute top-2 right-2.5 h-2.5 w-2.5 rounded-full bg-[var(--negative)] ring-2 ring-[var(--surface)]" aria-hidden />}
+        {unread > 0 && <span className="absolute top-2 right-2.5 h-2.5 w-2.5 rounded-full bg-[var(--negative)] ring-2 ring-[var(--surface-raised)]" aria-hidden />}
       </button>
 
       {open && (

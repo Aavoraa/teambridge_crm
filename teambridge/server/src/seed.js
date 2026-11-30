@@ -41,9 +41,6 @@ const ts = nowIso();
 const pick = (arr, i) => arr[i % arr.length];
 const rupees = (n) => Math.round(n * 100);
 
-// Platform plans: src/db/plans.js
-const { seedPlans } = await import('./db/plans.js');
-
 // ------------------------------------------------------------- super admin
 async function seedSuperAdmin() {
   if (await get("SELECT id FROM users WHERE role = 'super_admin'")) return;
@@ -286,7 +283,6 @@ async function seedDemoAgency() {
     password: 'Demo@2026',
     phone: '+919876543210',
     city: 'Coimbatore',
-    planCode: 'growth',
     slug: 'demo-agency',
   });
 
@@ -307,12 +303,6 @@ async function seedDemoAgency() {
     }), tenantId],
   );
 
-  // The trial is converted so the workspace behaves like a paying tenant.
-  await run(
-    `UPDATE subscriptions SET status = 'active', current_period_start = ?, current_period_end = ?
-      WHERE tenant_id = ?`,
-    [ts, addMonths(new Date(), 1).toISOString(), tenantId],
-  );
 
   const sl = Object.fromEntries(
     (await all('SELECT id, code FROM service_lines WHERE tenant_id = ?', [tenantId])).map((s) => [s.code, s.id]),
@@ -1402,7 +1392,6 @@ async function seedSecondTenant() {
     ownerEmail: 'rekha@northstarmedia.in',
     password: 'Northstar@2026',
     city: 'Bengaluru',
-    planCode: 'starter',
     slug: 'northstar-media',
   });
 
@@ -1422,7 +1411,6 @@ async function seedSecondTenant() {
 
 // ================================================================== RUN
 console.log('\nSeeding TeamBridge\n' + '─'.repeat(52));
-await seedPlans();
 await seedSuperAdmin();
 const demoTenantId = await seedDemoAgency();
 await seedSecondTenant();

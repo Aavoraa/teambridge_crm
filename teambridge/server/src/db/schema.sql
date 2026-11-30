@@ -2278,3 +2278,117 @@ CREATE TABLE IF NOT EXISTS resources (
 );
 CREATE INDEX IF NOT EXISTS ix_resources_client ON resources(tenant_id, client_account_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS ix_resources_project ON resources(tenant_id, project_id, created_at DESC);
+
+-- ================================================================== PAYROLL
+-- Each person's salary, set by HR. Money is in minor units (paise).
+-- components: { basic_minor, allowances: [{ name, amount_minor }],
+--               deductions: [{ name, kind: 'fixed' | 'percent_of_basic', value }] }
+-- (value is minor units for 'fixed', a percentage for 'percent_of_basic').
+CREATE TABLE IF NOT EXISTS salary_structures (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL REFERENCES tenants(id),
+  user_id TEXT NOT NULL REFERENCES users(id),
+  components TEXT NOT NULL DEFAULT '{}',
+  employee_code TEXT,
+  pan TEXT,
+  uan TEXT,
+  bank_name TEXT,
+  bank_account TEXT,
+  bank_ifsc TEXT,
+  effective_from TEXT,
+  updated_by TEXT REFERENCES users(id),
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE (tenant_id, user_id)
+);
+
+-- One pay run per workspace per month: draft -> finalized (payslips published) -> paid.
+CREATE TABLE IF NOT EXISTS payroll_runs (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL REFERENCES tenants(id),
+  month TEXT NOT NULL,                     -- YYYY-MM
+  status TEXT NOT NULL DEFAULT 'draft',    -- draft | finalized | paid
+  working_days REAL NOT NULL DEFAULT 0,
+  created_by TEXT REFERENCES users(id),
+  finalized_by TEXT REFERENCES users(id),
+  finalized_at TEXT,
+  paid_by TEXT REFERENCES users(id),
+  paid_on TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE (tenant_id, month)
+);
+
+-- One payslip per person per run. Everything it shows is copied in when it is
+-- calculated, so a later salary change never rewrites a published payslip.
+CREATE TABLE IF NOT EXISTS payslips (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL REFERENCES tenants(id),
+  run_id TEXT NOT NULL REFERENCES payroll_runs(id),
+  user_id TEXT NOT NULL REFERENCES users(id),
+  month TEXT NOT NULL,
+  employee TEXT NOT NULL DEFAULT '{}',     -- name, designation, code, PAN, UAN, bank (masked), joining date
+  days TEXT NOT NULL DEFAULT '{}',         -- working, paid, loss-of-pay, and how they were counted
+  earnings TEXT NOT NULL DEFAULT '[]',     -- [{ name, full_minor, amount_minor }]
+  deductions TEXT NOT NULL DEFAULT '[]',   -- [{ name, amount_minor }]
+  adjustments TEXT NOT NULL DEFAULT '[]',  -- HR's one-offs: [{ name, kind: 'earning' | 'deduction', amount_minor }]
+  gross_minor INTEGER NOT NULL DEFAULT 0,
+  deductions_minor INTEGER NOT NULL DEFAULT 0,
+  net_minor INTEGER NOT NULL DEFAULT 0,
+  warnings TEXT NOT NULL DEFAULT '[]',
+  note TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE (run_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS ix_payslips_user ON payslips(tenant_id, user_id, month);
+
+-- ============================================================ ONBOARDING & EXIT
+-- HR's checklist templates. items: [{ title, description, owner, offset_days }]
+-- owner: hr | manager | employee | finance | owner; offset_days counts from the
+-- joining date (onboarding) or the last working day (exit), negative = before.
+CREATE TABLE IF NOT EXISTS checklist_templates (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL REFERENCES tenants(id),
+  kind TEXT NOT NULL,                      -- onboarding | exit
+  items TEXT NOT NULL DEFAULT '[]',
+  updated_by TEXT REFERENCES users(id),
+  updated_at TEXT NOT NULL,
+  UNIQUE (tenant_id, kind)
+);
+
+-- One person's onboarding or exit: the template copied at the start, each task
+-- given to a real person with a real due date.
+CREATE TABLE IF NOT EXISTS checklists (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL REFERENCES tenants(id),
+  user_id TEXT NOT NULL REFERENCES users(id),
+  kind TEXT NOT NULL,                      -- onboarding | exit
+  start_date TEXT NOT NULL,                -- joining date, or last working day
+  status TEXT NOT NULL DEFAULT 'open',     -- open | completed | cancelled
+  reason TEXT,                             -- exit: resignation, termination, ...
+  created_by TEXT REFERENCES users(id),
+  completed_at TEXT,
+  cancelled_at TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_checklists_tenant ON checklists(tenant_id, status, kind);
+
+CREATE TABLE IF NOT EXISTS checklist_tasks (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL REFERENCES tenants(id),
+  checklist_id TEXT NOT NULL REFERENCES checklists(id),
+  idx INTEGER NOT NULL DEFAULT 0,
+  title TEXT NOT NULL,
+  description TEXT,
+  owner TEXT NOT NULL,                     -- the template's role: hr | manager | employee | finance | owner
+  assignee_id TEXT REFERENCES users(id),
+  due_date TEXT,
+  done_at TEXT,
+  done_by TEXT REFERENCES users(id),
+  note TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_checklist_tasks_assignee ON checklist_tasks(tenant_id, assignee_id, done_at);

@@ -41,7 +41,7 @@ The database password is generated and kept by AWS and is never shown to anyone.
 
 ```powershell
 .\infra\aws\deploy.ps1 -Domain app.yourcompany.com -BudgetEmail you@yourcompany.com   # creates everything (~15 min first time)
-.\infra\aws\set-secrets.ps1                            # copies service keys (email, billing...) from server.env
+.\infra\aws\set-secrets.ps1                            # copies service keys (email, push...) from server.env
 .\infra\aws\setup-team.ps1 -TeamFile .\team.json       # your workspace and users; prints each person's link
 ```
 

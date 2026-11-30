@@ -126,7 +126,6 @@ export const openapi = {
     { name: 'Dashboard', description: 'Module H - Overview Traction Dashboard' },
     { name: 'Settings', description: 'Tenant configuration, roles, audit' },
     { name: 'Users', description: 'Team management' },
-    { name: 'Billing', description: 'Subscription, plans, add-ons' },
     { name: 'Sync', description: 'Mobile delta sync and offline queue' },
     { name: 'Admin', description: 'Platform Super Admin console' },
   ],
@@ -629,12 +628,6 @@ export const openapi = {
     '/users/directory': { get: simpleOp('Users', 'Lightweight directory for assignee pickers') },
     '/users/org/chart': { get: simpleOp('Users', 'Reporting hierarchy') },
 
-    '/plans': { get: { tags: ['Billing'], summary: 'Public plan matrix - for a pricing page, no auth required (S1, S2)', security: [], responses: { 200: { description: 'OK' } } } },
-    '/billing/plans': { get: simpleOp('Billing', 'Plan matrix with features and limits, as seen from inside a workspace') },
-    '/billing/subscription': { get: simpleOp('Billing', 'Current subscription with usage against limits') },
-    '/billing/subscription/quote': { post: simpleOp('Billing', 'Quote a plan change including proration and GST', 'post') },
-    '/billing/subscription/change': { post: simpleOp('Billing', 'Change plan and create a gateway order (S4)', 'post') },
-    '/billing/subscription/cancel': { post: simpleOp('Billing', 'Cancel, keeping a 90-day export window (S5)', 'post') },
 
     '/sync': {
       get: {

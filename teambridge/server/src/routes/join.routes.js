@@ -115,8 +115,7 @@ publicJoinRouter.post('/:token', async (req, res) => {
 export const joinAdminRouter = Router();
 
 /**
- * The workspace owner (founder) and HR invite people and decide requests. A
- * paid add-on seat beyond the plan stays the owner's call (see approve).
+ * The workspace owner (founder) and HR invite people and decide requests.
  */
 function onboardersOnly(req) {
   if (!ONBOARDERS.includes(req.auth.role)) throw forbidden('Only the workspace owner or HR can invite people and approve them');
@@ -298,21 +297,6 @@ joinAdminRouter.post('/requests/:id/approve', async (req, res) => {
   if (body.manager_id && !await get(
     "SELECT id FROM users WHERE id = ? AND tenant_id = ? AND deleted_at IS NULL AND role != 'client'", [body.manager_id, tenantId],
   )) throw badRequest('That manager is not in this workspace');
-
-  // Same seat rule as adding someone by hand.
-  const seatCount = Number((await get(
-    "SELECT COUNT(*) AS n FROM users WHERE tenant_id = ? AND deleted_at IS NULL AND role != 'client' AND status != 'disabled'",
-    [tenantId],
-  ))?.n || 0);
-  const bandMax = req.subscription?.band_max_users;
-  if (bandMax && seatCount >= bandMax && req.query.allow_addon === 'true' && req.auth.role !== 'owner') {
-    throw forbidden(`The plan's ${bandMax} users are all taken. Adding a paid seat is the workspace owner's decision - ask them to approve this one.`);
-  }
-  if (bandMax && seatCount >= bandMax && req.query.allow_addon !== 'true') {
-    throw badRequest(
-      `The ${req.subscription.plan_name} plan covers up to ${bandMax} users and you have ${seatCount}. Upgrade, or re-send with ?allow_addon=true to add a per-user add-on seat.`,
-    );
-  }
 
   const role = body.role || r.requested_role;
   const userId = uuid();

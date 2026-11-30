@@ -171,7 +171,7 @@ export default function Login() {
           <p className="mt-10 border-t border-line pt-6 text-center text-[14px] text-muted">
             New to TeamBridge?{' '}
             <Link to="/signup" className="font-semibold text-[var(--brand)] hover:underline">
-              Start a 14-day trial
+              Create a workspace
             </Link>
           </p>
         </div>

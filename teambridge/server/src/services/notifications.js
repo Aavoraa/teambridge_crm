@@ -296,7 +296,7 @@ export const DEFAULT_TEMPLATES = {
     body: '{{author}} in {{channel}}: {{preview}}',
   },
   'escalation.raised': {
-    subject: 'Escalation L{{level}}: {{title}}',
+    subject: 'Escalated to you: {{title}}',
     body: '{{title}} has been escalated to you by {{from}}. Reason: {{reason}}.',
   },
   'invoice.sent': {
@@ -350,6 +350,20 @@ export const DEFAULT_TEMPLATES = {
   'leave.decided': {
     subject: 'Leave {{status}}',
     body: 'Your leave request ({{from_date}} to {{to_date}}) was {{status}}{{note}}.',
+  },
+  // Onboarding and exit (routes/checklists.routes.js).
+  'checklist.tasks_assigned': {
+    subject: 'You have {{count}} {{kind}} task(s)',
+    body: 'Hi {{user.name}}, you have {{count}} task(s) on {{person}} {{kind}} checklist. Open People > Onboarding & exit to see them.',
+  },
+  'checklist.completed': {
+    subject: '{{person}}: {{kind}} checklist complete',
+    body: 'Every task on the {{kind}} checklist for {{person}} is done.',
+  },
+  // Payroll (routes/payroll.routes.js): a finalized pay run publishes everyone's payslip.
+  'payslip.published': {
+    subject: 'Your payslip for {{month}} is ready',
+    body: 'Hi {{user.name}}, your payslip for {{month}} is ready. Open Payroll to view or download it.',
   },
   'proposal.viewed': {
     subject: 'Proposal {{number}} viewed',

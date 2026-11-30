@@ -33,7 +33,6 @@ const signupSchema = z.object({
   password: z.string().min(8, 'Password must be at least 8 characters'),
   phone: z.string().optional(),
   city: z.string().optional(),
-  plan_code: z.enum(['starter', 'growth', 'scale']).optional(),
   // Optional on the API so an existing integration keeps working; the signup
   // form asks for both, because an owner locked out of the workspace they just
   // created has nobody above them to reset it.
@@ -44,12 +43,6 @@ const signupSchema = z.object({
 async function sessionPayload(user) {
   const tenant = user.tenant_id
     ? await get('SELECT id, name, slug, timezone, currency, number_format, brand_primary, brand_accent, logo_url, invoice_prefix, invoice_scheme, fy_start_month, state_code, gstin, city, address, phone, email, settings FROM tenants WHERE id = ?', [user.tenant_id])
-    : null;
-  const subscription = user.tenant_id
-    ? await get(`SELECT s.status, s.billing_cycle, s.trial_ends_at, s.current_period_end, p.code AS plan_code,
-                  p.name AS plan_name, p.features, p.limits, p.band_max_users
-             FROM subscriptions s JOIN plans p ON p.id = s.plan_id
-            WHERE s.tenant_id = ? ORDER BY s.created_at DESC LIMIT 1`, [user.tenant_id])
     : null;
 
   return {
@@ -73,13 +66,6 @@ async function sessionPayload(user) {
     /** Areas the owner opened to this one person on top of their role (Team > person > Extra access). */
     extra_modules: Object.entries(parseJson(user.extra_access, {}) || {})
       .filter(([, a]) => Array.isArray(a) && a.length).map(([m]) => m),
-    subscription: subscription
-      ? {
-        ...subscription,
-        features: parseJson(subscription.features, {}),
-        limits: parseJson(subscription.limits, {}),
-      }
-      : null,
     permissions: await permissionMatrix({
       userId: user.id,
       tenantId: user.tenant_id,
@@ -104,7 +90,7 @@ async function issueSession(res, user, req) {
 }
 
 // ------------------------------------------------------------------- signup
-// S7: tenant self-signup wizard, 14-day trial, no card.
+// Tenant self-signup wizard: a workspace and its owner. No plan, no trial, no card.
 router.post('/signup', rateLimit({ max: 10, windowMs: 60 * 60_000 }), async (req, res) => {
   const body = validate(signupSchema, req.body);
   const { tenantId, ownerId } = await provisionTenant({
@@ -114,7 +100,6 @@ router.post('/signup', rateLimit({ max: 10, windowMs: 60 * 60_000 }), async (req
     password: body.password,
     phone: body.phone,
     city: body.city,
-    planCode: body.plan_code || 'growth',
   });
 
   if (body.security_question && body.security_answer) {

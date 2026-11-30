@@ -2,13 +2,13 @@ import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  Plus, Download, Receipt, AlertTriangle, ShieldCheck, X, Trash2, Repeat, CheckCircle2, Info,
+  Plus, Download, Receipt, AlertTriangle, ShieldCheck, X, Trash2, Repeat, CheckCircle2, Info, Wallet, Clock,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { money, date, relative, daysUntil, num } from '../lib/format';
 import {
-  Badge, Button, Card, CardHeader, EmptyState, ErrorState, Field, Input, Modal, PageHeader,
+  Button, Card, CardHeader, EmptyState, ErrorState, Field, Input, Modal, PageHeader,
   SearchInput, Select, StatusBadge, Stat, Table, TableSkeleton, TD, TH, THead, TR, Textarea,
   useToast, cx,
 } from '../components/ui';
@@ -83,22 +83,16 @@ export default function Invoices() {
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2.5">
             <span className="flex items-center gap-2 text-[13px] font-medium text-ink">
               <ShieldCheck size={15} className={audit.clean ? 'text-[var(--positive)]' : 'text-[var(--negative)]'} />
-              Numbering integrity
+              Invoice numbers
             </span>
             <span className="text-[13px] text-muted">
-              <span className="tabular font-semibold text-ink">{audit.total_invoices}</span> invoices ·{' '}
-              <span className={cx('tabular font-semibold', audit.duplicate_numbers ? 'text-[var(--negative)]' : 'text-[var(--positive)]')}>
-                {audit.duplicate_numbers}
-              </span> duplicates ·{' '}
-              <span className={cx('tabular font-semibold', audit.sequence_gaps ? 'text-[var(--warning)]' : 'text-[var(--positive)]')}>
-                {audit.sequence_gaps}
-              </span> gaps
-            </span>
-            <Badge tone={audit.clean ? 'positive' : 'negative'} dot>
-              {audit.clean ? 'clean sequence' : 'needs review'}
-            </Badge>
-            <span className="ml-auto text-[12px] text-subtle hidden md:block">
-              Numbers are allocated by the system inside the same transaction as the invoice — never by hand.
+              {audit.clean
+                ? <>All <span className="tabular font-semibold text-ink">{audit.total_invoices}</span> are in order, with none repeated or missing.</>
+                : <>
+                  {audit.duplicate_numbers > 0 && <><span className="tabular font-semibold text-[var(--negative)]">{audit.duplicate_numbers}</span> used twice. </>}
+                  {audit.sequence_gaps > 0 && <><span className="tabular font-semibold text-[var(--warning)]">{audit.sequence_gaps}</span> missing from the sequence. </>}
+                  Check before filing your GST return.
+                </>}
             </span>
           </div>
         </Card>
@@ -107,8 +101,8 @@ export default function Invoices() {
       {/* ---------------------------------------------------------- summary */}
       <div className="grid gap-3 grid-cols-2 lg:grid-cols-4 mb-4">
         <Stat label="Invoiced" value={money(summary.total_minor, { compact: true })} icon={<Receipt size={15} />} />
-        <Stat label="Collected" value={money(summary.paid_minor, { compact: true })} tone="positive" />
-        <Stat label="Outstanding" value={money(summary.balance_minor, { compact: true })}
+        <Stat label="Collected" value={money(summary.paid_minor, { compact: true })} tone="positive" icon={<Wallet size={15} />} />
+        <Stat label="Outstanding" value={money(summary.balance_minor, { compact: true })} icon={<Clock size={15} />}
           sub={`${summary.drafts || 0} draft${summary.drafts === 1 ? '' : 's'}`} />
         <Stat label="Overdue" value={money(summary.overdue_minor, { compact: true })}
           tone={summary.overdue_minor > 0 ? 'negative' : 'neutral'}
@@ -170,20 +164,20 @@ export default function Invoices() {
                       && !['draft', 'written_off'].includes(inv.status);
                     return (
                       <TR key={inv.id} onClick={() => navigate(`/invoices/${inv.id}`)}>
-                        <TD mono className="font-medium">{inv.number}</TD>
+                        <TD mono className="font-medium whitespace-nowrap">{inv.number}</TD>
                         <TD>
                           <span className="block font-medium text-ink truncate max-w-[200px]">{inv.client_name}</span>
                           {inv.project_name && <span className="block text-[12px] text-subtle truncate max-w-[200px]">{inv.project_name}</span>}
                         </TD>
-                        <TD><span className="text-muted text-[13px]">{date(inv.issue_date)}</span></TD>
+                        <TD><span className="text-muted text-[13px] whitespace-nowrap">{date(inv.issue_date)}</span></TD>
                         <TD>
-                          <span className={cx('text-[13px]', overdue ? 'text-[var(--negative)] font-medium' : 'text-muted')}>
+                          <span className={cx('text-[13px] whitespace-nowrap', overdue ? 'text-[var(--negative)] font-medium' : 'text-muted')}>
                             {overdue ? `${Math.abs(days!)}d overdue` : date(inv.due_date)}
                           </span>
                         </TD>
                         <TD align="right" className="font-medium">{money(inv.total_minor)}</TD>
                         <TD align="right">
-                          <span className={inv.balance_minor > 0 ? 'text-[var(--negative)] font-medium' : 'text-subtle'}>
+                          <span className={overdue ? 'text-[var(--negative)] font-medium' : inv.balance_minor > 0 ? 'text-ink font-medium' : 'text-subtle'}>
                             {money(inv.balance_minor)}
                           </span>
                         </TD>

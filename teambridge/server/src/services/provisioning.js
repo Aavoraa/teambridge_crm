@@ -394,10 +394,10 @@ export async function seedTenantContent(tenantId, { ownerId = null } = {}) {
   return slIds;
 }
 
-/** S7 - the self-signup wizard's first step: tenant + owner + trial. */
+/** The self-signup wizard's first step: tenant + owner. There are no plans or trials. */
 export async function provisionTenant({
   agencyName, ownerName, ownerEmail, password, phone = null, city = 'Coimbatore',
-  planCode = 'growth', trialDays = 14, seed = true, slug: slugOverride = null,
+  seed = true, slug: slugOverride = null,
 }) {
   const slug = slugOverride || slugify(agencyName);
   if (await get('SELECT id FROM tenants WHERE slug = ?', [slug])) {
@@ -425,14 +425,6 @@ export async function provisionTenant({
       ts.slice(0, 10), ts, ts],
   );
 
-  const plan = await get('SELECT * FROM plans WHERE code = ?', [planCode]) || await get('SELECT * FROM plans ORDER BY sort LIMIT 1');
-  const trialEnds = addDays(new Date(), trialDays).toISOString();
-  await run(
-    `INSERT INTO subscriptions (id, tenant_id, plan_id, status, billing_cycle, seats, trial_ends_at,
-       current_period_start, current_period_end, created_at, updated_at)
-     VALUES (?,?,?, 'trial', 'monthly', 1, ?, ?, ?, ?, ?)`,
-    [uuid(), tenantId, plan.id, trialEnds, ts, trialEnds, ts, ts],
-  );
 
   // Every workspace starts with the company-wide announcements room (Module B).
   await ensureBroadcastChannel(tenantId, ownerId);

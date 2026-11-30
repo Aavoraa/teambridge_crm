@@ -334,7 +334,7 @@ function InviteModal({ onClose }: { onClose: () => void }) {
   });
 
   const invite = useMutation({
-    mutationFn: (allowAddon?: boolean) => api.post(`/users${allowAddon ? '?allow_addon=true' : ''}`, {
+    mutationFn: () => api.post('/users', {
       name: form.name.trim(),
       email: form.email.trim().toLowerCase(),
       role: form.role,
@@ -365,7 +365,6 @@ function InviteModal({ onClose }: { onClose: () => void }) {
   });
 
   const set = (k: string, v: string) => { setForm((f) => ({ ...f, [k]: v })); setErrors((e) => ({ ...e, [k]: '' })); };
-  const overBand = invite.error && (invite.error as any).message?.includes('covers up to');
 
   /**
    * What is still stopping the submit. The form is taller than the dialog on a
@@ -421,14 +420,9 @@ function InviteModal({ onClose }: { onClose: () => void }) {
             </p>
           )}
           <Button onClick={onClose}>Cancel</Button>
-          {overBand && (
-            <Button variant="accent" loading={invite.isPending} onClick={() => invite.mutate(true)}>
-              Add as an extra seat
-            </Button>
-          )}
           <Button variant="primary" loading={invite.isPending}
             disabled={missing.length > 0}
-            onClick={() => invite.mutate(false)}>
+            onClick={() => invite.mutate()}>
             {mode === 'password' ? 'Create account' : 'Create invitation'}
           </Button>
         </>

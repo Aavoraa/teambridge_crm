@@ -98,15 +98,15 @@ partial and what is not built.
 
 ## SaaS & subscription (§4)
 
+Subscription billing was removed by decision: there are no plans, trials, coupons,
+per-plan limits, add-ons or payment gateways. Workspaces stay multi-tenant, and the
+platform can still suspend one (read-only).
+
 | | Requirement | Where |
 |---|---|---|
-| ✅ | **S1** Flat rate by size band, monthly and annual, per-user add-on beyond the cap | Starter/Growth/Scale; add-on seats priced and surfaced |
-| ✅ | **S2** Plan matrix drives feature flags and limits | Feature gates plus per-tenant overrides from the platform console |
-| ✅ | **S3** 14-day trial without a card, self-serve upgrade, coupon engine | Percent, fixed-amount and free-month coupons with redemption caps and expiry |
-| ◐ | **S4** Razorpay + Stripe, auto-renewal, dunning, proration | Proration, GST on the subscription, and both gateway adapters are written. Without credentials the `manual` provider records the intent, so the lifecycle is exercisable end to end. Dunning retries are modelled (`attempts`) but not scheduled |
-| ✅ | **S5** Trial → Active → Past due → Suspended (read-only) → Cancelled; 90-day export window | Suspended tenants get 402 on writes, and keep reads and export |
-| ◐ | **S6** Add-on billing: WhatsApp packs, storage, implementation fee | Storage and implementation fee, each with its own GST invoice. WhatsApp packs removed with WhatsApp |
-| ✅ | **S7** Self-signup wizard | Three steps: agency → account → plan |
+| ⬜ | **S1–S4, S6** Plans, plan-driven limits, trial and coupons, Razorpay/Stripe, add-ons | Removed by decision |
+| ◐ | **S5** Suspended (read-only) | The platform suspends a workspace; writes get 423, reads and export keep working |
+| ✅ | **S7** Self-signup wizard | Two steps: agency → owner account |
 | ✅ | **S8** Seed content so a tenant is productive on day one | Service lines, pipeline, categories, reason codes, leave types, 10 SOPs, 13 KPIs, 4 proposal templates |
 | ✅ | **S9** Super admin console | Tenants with health, plans, coupons, announcements, feature flags, impersonate-with-consent, job health |
 

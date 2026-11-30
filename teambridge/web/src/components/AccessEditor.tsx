@@ -57,7 +57,6 @@ export const AREAS: { section: string; items: { id: string; label: string; hint:
       { id: 'profitability', label: 'Profitability', hint: 'Profit by client and project' },
       { id: 'reimbursements', label: 'Reimbursements', hint: 'Own claims; Approve = first approval for their team' },
       { id: 'reimbursement_finance', label: 'Reimbursement finance desk', hint: 'Finance review and payment of claims' },
-      { id: 'billing', label: 'Billing & plan', hint: 'TeamBridge subscription and seats' },
     ],
   },
   {
@@ -67,6 +66,7 @@ export const AREAS: { section: string; items: { id: string; label: string; hint:
       { id: 'hr_leave', label: 'Leave', hint: 'Apply; Approve = decide team leave' },
       { id: 'hr_performance', label: 'Performance', hint: 'Reviews and ratings' },
       { id: 'hr_hiring', label: 'Hiring', hint: 'Openings and candidates' },
+      { id: 'payroll', label: 'Payroll', hint: 'Salaries and pay runs; Approve = finalize or mark paid. Own payslips need nothing.' },
       { id: 'employees', label: 'Team directory', hint: 'Team page, reporting structure' },
       { id: 'users', label: 'User accounts', hint: 'Adding, changing and removing logins' },
     ],

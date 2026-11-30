@@ -58,9 +58,9 @@ export function Button({
 }
 
 /* =============================================================== BADGE */
-type Tone = 'neutral' | 'brand' | 'positive' | 'negative' | 'warning' | 'accent' | 'info';
+type Tone = 'neutral' | 'brand' | 'positive' | 'negative' | 'warning' | 'accent' | 'info' | 'violet';
 
-// Soft pills with no outline, like the design's "Meeting" and "Review" tags.
+// Soft pills with a hairline outline in their own colour.
 const TONES: Record<Tone, string> = {
   neutral: 'bg-sunken text-muted',
   brand: 'bg-brand-soft text-[var(--brand)]',
@@ -69,6 +69,7 @@ const TONES: Record<Tone, string> = {
   negative: 'bg-negative-soft text-[var(--negative)]',
   warning: 'bg-warning-soft text-[var(--warning)]',
   accent: 'bg-accent-soft text-[var(--accent)]',
+  violet: 'bg-violet-soft text-[var(--violet)]',
 };
 
 export function Badge({ tone = 'neutral', children, className, dot }: {
@@ -76,7 +77,7 @@ export function Badge({ tone = 'neutral', children, className, dot }: {
 }) {
   return (
     <span className={cx(
-      'inline-flex items-center gap-1.5 rounded-full border border-transparent px-2.5 py-0.5 text-[12px] font-medium leading-5 whitespace-nowrap',
+      'badge inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12px] font-medium leading-5 whitespace-nowrap',
       TONES[tone], className,
     )}>
       {dot && <span className="h-1.5 w-1.5 rounded-full bg-current shrink-0" aria-hidden />}
@@ -87,15 +88,15 @@ export function Badge({ tone = 'neutral', children, className, dot }: {
 
 /** Status colour is paired with the label text, never carried by colour alone. */
 export const STATUS_TONES: Record<string, Tone> = {
-  open: 'neutral', in_progress: 'brand', blocked: 'negative', done: 'positive', cancelled: 'neutral',
-  draft: 'neutral', sent: 'brand', viewed: 'info', accepted: 'positive', rejected: 'negative', expired: 'neutral',
+  open: 'info', in_progress: 'brand', blocked: 'negative', done: 'positive', cancelled: 'neutral',
+  draft: 'violet', sent: 'brand', viewed: 'violet', accepted: 'positive', rejected: 'negative', expired: 'neutral',
   paid: 'positive', partially_paid: 'warning', overdue: 'negative', written_off: 'neutral',
   lead: 'info', active: 'positive', churned: 'negative', lost: 'neutral',
   pending: 'warning', approved: 'positive', withdrawn: 'neutral',
   present: 'positive', absent: 'negative', half_day: 'warning', wfh: 'info', leave: 'brand',
   weekoff: 'neutral', holiday: 'neutral',
   urgent: 'negative', high: 'warning', medium: 'brand', low: 'neutral',
-  sourced: 'neutral', screened: 'info', interview: 'brand', offer: 'accent', hired: 'positive',
+  sourced: 'info', screened: 'violet', interview: 'brand', offer: 'accent', hired: 'positive',
   published: 'positive', archived: 'neutral',
   trial: 'accent', past_due: 'negative', suspended: 'negative',
   breached: 'negative', met: 'positive',

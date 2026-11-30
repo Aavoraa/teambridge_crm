@@ -115,13 +115,20 @@ router.get('/', requires('employees', 'view'), async (req, res) => {
     pageMeta(page, limit, total));
 });
 
-/** Lightweight directory for assignee pickers - available to every signed-in user. */
-router.get('/directory', async (req, res) => ok(res, await all(
-  `SELECT id, name, email, role, designation, avatar_url, service_line_id FROM users
-    WHERE tenant_id = ? AND deleted_at IS NULL AND status = 'active' AND role != 'client'
-    ORDER BY name`,
-  [req.auth.tenantId],
-)));
+/**
+ * Lightweight directory for assignee pickers - available to every signed-in user.
+ * `include_invited=1` adds people who have not accepted their invitation yet
+ * (someone joining next week, for their onboarding checklist).
+ */
+router.get('/directory', async (req, res) => {
+  const statuses = req.query.include_invited === '1' ? "'active', 'invited'" : "'active'";
+  return ok(res, await all(
+    `SELECT id, name, email, role, designation, avatar_url, service_line_id, status, date_of_joining FROM users
+      WHERE tenant_id = ? AND deleted_at IS NULL AND status IN (${statuses}) AND role != 'client'
+      ORDER BY name`,
+    [req.auth.tenantId],
+  ));
+});
 
 /** Whether invitations will be emailed (an SMTP server is set) or only shown as links. */
 router.get('/invite/email-status', requires('users', 'create'), async (req, res) => ok(res, {
@@ -226,17 +233,6 @@ router.post('/', requires('users', 'create'), async (req, res) => {
   if (body.role === 'owner' && req.auth.role !== 'owner') throw forbidden('Only an owner can create another owner');
   if (body.role === 'client' && !body.client_id) throw badRequest('A portal user must be linked to a client');
 
-  // S1/S2 - enforce the plan's user band before adding a seat.
-  const seatCount = Number((await get(
-    "SELECT COUNT(*) AS n FROM users WHERE tenant_id = ? AND deleted_at IS NULL AND role != 'client' AND status != 'disabled'",
-    [tenantId],
-  ))?.n || 0);
-  const bandMax = req.subscription?.band_max_users;
-  if (bandMax && body.role !== 'client' && seatCount >= bandMax && req.query.allow_addon !== 'true') {
-    throw badRequest(
-      `The ${req.subscription.plan_name} plan covers up to ${bandMax} users and you have ${seatCount}. Upgrade, or re-send with ?allow_addon=true to add a per-user add-on seat.`,
-    );
-  }
 
   /**
    * Two ways in. Send an invitation and let them pick their own password, or set
@@ -364,17 +360,6 @@ router.post('/bulk-invite', requires('users', 'create'), async (req, res) => {
     }
   });
 
-  // Seats: the whole batch has to fit, or be explicitly added as extra seats.
-  const seatCount = Number((await get(
-    "SELECT COUNT(*) AS n FROM users WHERE tenant_id = ? AND deleted_at IS NULL AND role != 'client' AND status != 'disabled'",
-    [tenantId],
-  ))?.n || 0);
-  const bandMax = req.subscription?.band_max_users;
-  if (bandMax && accepted.length && seatCount + accepted.length > bandMax && req.query.allow_addon !== 'true') {
-    throw badRequest(
-      `The ${req.subscription.plan_name} plan covers up to ${bandMax} users and you have ${seatCount}; this would add ${accepted.length}. Upgrade, or re-send with ?allow_addon=true to add per-user add-on seats.`,
-    );
-  }
 
   const batchIds = new Map(accepted.map((p) => [p.email, p.id]));
   const ctx = body.send_email ? await inviteContext(req) : null;

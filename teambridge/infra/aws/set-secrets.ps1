@@ -1,5 +1,5 @@
 <#
-  Copies your service keys (email, billing,
+  Copies your service keys (email,
   push) from server/.env into AWS Secrets Manager, then restarts the app so it
   picks them up. The keys go straight from your machine to your AWS account.
 

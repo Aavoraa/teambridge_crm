@@ -78,7 +78,7 @@ export function MenuButton() {
 /* ------------------------------------------------------------- profile */
 
 function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { user, tenant, subscription, signOut } = useAuth();
+  const { user, tenant, signOut } = useAuth();
   const navigate = useNavigate();
   const name = user?.name || '?';
 
@@ -123,12 +123,6 @@ function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => void })
           </button>
         )}
       </div>
-
-      {subscription?.plan_name && (
-        <p className="px-1 text-[12px] text-subtle">
-          {tenant?.name} is on the {subscription.plan_name} plan.
-        </p>
-      )}
 
       <button
         type="button"
