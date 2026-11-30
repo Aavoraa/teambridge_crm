@@ -1,0 +1,27 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "teambridge",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev"],
+      "port": 5174
+    },
+    {
+      "name": "teambridge-api-alt",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev:api"],
+      "port": 4020
+    },
+    {
+      "name": "teambridge-web-alt",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev:web"],
+      "env": {
+        "WEB_PORT": "5175",
+        "VITE_API_URL": "http://localhost:4020"
+      },
+      "port": 5175
+    }
+  ]
+}

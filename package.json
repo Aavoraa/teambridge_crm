@@ -1,0 +1,24 @@
+{
+  "name": "task-management",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Container folder only. The real project lives in teambridge/ - these scripts just forward there so npm works from either directory.",
+  "scripts": {
+    "postinstall": "npm --prefix teambridge install",
+    "dev": "npm --prefix teambridge run dev",
+    "dev:api": "npm --prefix teambridge run dev:api",
+    "dev:web": "npm --prefix teambridge run dev:web",
+    "build": "npm --prefix teambridge run build",
+    "seed": "npm --prefix teambridge run seed",
+    "reset": "npm --prefix teambridge run reset",
+    "test": "npm --prefix teambridge run test",
+    "start": "npm --prefix teambridge run start",
+    "mobile:build": "npm --prefix teambridge-mobile run build",
+    "mobile:sync": "npm --prefix teambridge-mobile run sync",
+    "mobile:android": "npm --prefix teambridge-mobile run android",
+    "mobile:ios": "npm --prefix teambridge-mobile run ios"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}
