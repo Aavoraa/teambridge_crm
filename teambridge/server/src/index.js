@@ -7,7 +7,7 @@ import { nowIso } from './lib/util.js';
 /**
  * Long-running server: `npm start` locally, or the Docker image on a VPS.
  * On Vercel the same app runs as a serverless function instead - see
- * ../../api/index.js - and background jobs come in through /api/v1/cron/tick.
+ * ../app.js - and background jobs come in through /api/v1/cron/tick.
  */
 
 await init();

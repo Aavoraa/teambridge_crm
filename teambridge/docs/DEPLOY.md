@@ -5,11 +5,13 @@ On Vercel the product is three things:
 | Piece | What serves it |
 |---|---|
 | The React web app | Vercel's CDN, built from `web/` into `web/dist` |
-| The API (`/api/*`) | One serverless function, [`api/index.mjs`](../api/index.mjs), running the same Express app as `npm start` |
+| The API (`/api/*`) | One serverless function, [`server/app.js`](../server/app.js), running the same Express app as `npm start` |
 | Data, uploaded files, generated PDFs | PostgreSQL (Neon or Supabase) |
 
 Same origin for the web app and the API, so there is no CORS to configure.
-Everything is wired in [`vercel.json`](../vercel.json).
+The web app and the API are two
+[Vercel services](https://vercel.com/docs/services) in one project, wired in
+[`vercel.json`](../../vercel.json) at the repo root.
 
 ---
 
@@ -40,10 +42,9 @@ DATABASE_URL="postgres://..." npm run seed
 
 1. Push the repo to GitHub.
 2. Vercel → **Add New → Project** → import the repo.
-3. **Root Directory: `teambridge`** — this matters; the repo root is only a
-   container folder.
-4. Framework preset: **Other**. Leave build/install/output settings alone;
-   `vercel.json` sets them.
+3. **Root Directory: the repo root** (leave it empty). The root `vercel.json`
+   points each service at its own folder.
+4. Framework preset: **Services**. Leave build/install/output settings alone.
 5. Add the environment variables below, then **Deploy**.
 
 | Variable | Value |
@@ -116,3 +117,9 @@ it shows. Then set `WEB_BASE_URL` and `API_BASE_URL` to it and redeploy.
 `npm start` (or the [`Dockerfile`](../Dockerfile)) still runs the whole product
 as one long-lived process with the in-process job timer. Give it the same
 `DATABASE_URL`.
+
+## Single-project setup (older)
+
+[`teambridge/vercel.json`](../vercel.json) still deploys the app the previous way,
+for a project whose Root Directory is `teambridge`. Delete it, and `api/`, once
+no project uses it.
